@@ -40,26 +40,46 @@ export function swingLimbs(person, phase, amount) {
   L.legL.rotation.x = -s; L.legR.rotation.x = s;
 }
 
-// The post scooter: coral body, delivery box, headlamp, spinning wheels.
+// The post scooter: coral body, slim cold-box with a white cross, headlamp,
+// wide bars with mirrors, whitewall wheels and a lit taillight — a silhouette
+// that still reads as a scooter from a rear three-quarter chase camera.
 export function buildScooter() {
   const g = new THREE.Group();
-  const body = part(boxGeo(0.85, 0.75, 2.7), 0xff6b4a, 0, 0.78, -0.1); g.add(body);
-  const shield = part(boxGeo(0.95, 1.25, 0.3), 0xff8a5c, 0, 1.25, 1.05); shield.rotation.x = -0.22; g.add(shield);
-  const seat = part(boxGeo(0.8, 0.32, 1.5), 0x2c3e50, 0, 1.28, -0.55); g.add(seat);
-  const postBox = part(boxGeo(1.35, 1.15, 1.25), 0xffd166, 0, 1.95, -1.55); g.add(postBox);
-  const stripe = part(boxGeo(1.4, 0.3, 1.3), 0x0d5c6e, 0, 1.95, -1.55); g.add(stripe);
+  const body = part(boxGeo(0.82, 0.72, 2.7), 0xff6b4a, 0, 0.8, -0.1); g.add(body);
+  const floor = part(boxGeo(0.95, 0.16, 1.1), 0x2c3e50, 0, 0.52, 0.55); g.add(floor);
+  const shield = part(boxGeo(0.92, 1.3, 0.28), 0xff8a5c, 0, 1.28, 1.08); shield.rotation.x = -0.22; g.add(shield);
+  const seat = part(boxGeo(0.78, 0.3, 1.45), 0x2c3e50, 0, 1.3, -0.5); g.add(seat);
+  const postBox = part(boxGeo(1.08, 0.98, 1.08), 0xffd166, 0, 1.92, -1.62); g.add(postBox);
+  const stripe = part(boxGeo(1.13, 0.24, 1.13), 0x0d5c6e, 0, 1.92, -1.62); g.add(stripe);
+  const crossV = part(boxGeo(0.3, 0.72, 0.06), 0xffffff, 0, 1.92, -2.18); g.add(crossV);
+  const crossH = part(boxGeo(0.72, 0.3, 0.06), 0xffffff, 0, 1.92, -2.18); g.add(crossH);
   const lamp = new THREE.Mesh(sphGeo(0.3), new THREE.MeshBasicMaterial({ color: 0xfff2b0 }));
-  lamp.position.set(0, 1.62, 1.28); g.add(lamp);
-  const bars = part(cylGeo(0.07, 0.07, 1.25, 6), 0x333a44, 0, 1.95, 0.92);
+  lamp.position.set(0, 1.66, 1.3); g.add(lamp);
+  const taillight = new THREE.Mesh(boxGeo(0.42, 0.22, 0.1),
+    new THREE.MeshBasicMaterial({ color: 0xff2e2e }));
+  taillight.position.set(0, 1.12, -1.52); g.add(taillight);
+  const bars = part(cylGeo(0.07, 0.07, 1.6, 6), 0x333a44, 0, 2.0, 0.9);
   bars.rotation.z = Math.PI / 2; g.add(bars);
+  for (const side of [-1, 1]) {
+    const grip = part(cylGeo(0.11, 0.11, 0.34, 7), 0x1d2129, side * 0.82, 2.0, 0.9);
+    grip.rotation.z = Math.PI / 2; g.add(grip);
+    const stalk = part(cylGeo(0.045, 0.045, 0.55, 5), 0x333a44, side * 0.72, 2.3, 0.9);
+    stalk.rotation.z = side * -0.35; g.add(stalk);
+    const mirror = part(cylGeo(0.21, 0.21, 0.07, 12), 0xbfe3ff, side * 0.84, 2.56, 0.9);
+    mirror.rotation.x = Math.PI / 2; g.add(mirror);
+    const fork = part(cylGeo(0.08, 0.08, 1.5, 6), 0x8a97a8, side * 0.24, 1.05, 1.22);
+    fork.rotation.x = 0.28; g.add(fork);
+  }
   const wheels = [];
-  for (const z of [1.25, -1.25]) {
+  for (const z of [1.28, -1.28]) {
     const wheel = new THREE.Group();
-    const tyre = part(cylGeo(0.52, 0.52, 0.34, 16), 0x22262e, 0, 0, 0);
+    const tyre = part(cylGeo(0.56, 0.56, 0.34, 18), 0x22262e, 0, 0, 0);
     tyre.rotation.z = Math.PI / 2; wheel.add(tyre);
-    const hub = part(cylGeo(0.24, 0.24, 0.38, 10), 0xd8dee6, 0, 0, 0);
+    const wall = part(cylGeo(0.4, 0.4, 0.37, 18), 0xf4f0e6, 0, 0, 0);
+    wall.rotation.z = Math.PI / 2; wheel.add(wall);
+    const hub = part(cylGeo(0.22, 0.22, 0.42, 10), 0xd84a3a, 0, 0, 0);
     hub.rotation.z = Math.PI / 2; wheel.add(hub);
-    wheel.position.set(0, 0.52, z); g.add(wheel); wheels.push(wheel);
+    wheel.position.set(0, 0.56, z); g.add(wheel); wheels.push(wheel);
   }
   g.userData.wheels = wheels;
   return g;
@@ -111,7 +131,8 @@ export function buildCrowdAndTraffic(scene) {
     const p = buildPerson(SHIRTS[i % 8], [0x2c3e50, 0x5a4632, 0x37505e, 0x6e3a4a][i % 4],
       SKINS[i % 5], SHIRTS[(i + 3) % 8]);
     const onRing = i < 56;
-    const a = rng() * Math.PI * 2;
+    let a = rng() * Math.PI * 2;
+    if (onRing && a > 1.5 && a < 1.98) a += 0.55;   // keep the harbor-bend foreground clear
     const spot = onRing
       ? { x: Math.cos(a) * (RING_RADIUS + (i % 2 ? 18 : -18)), z: Math.sin(a) * (RING_RADIUS + (i % 2 ? 18 : -18)), angle: a, ring: true, dir: i % 2 ? 1 : -1, speed: 0.014 + rng() * 0.012 }
       : { x: 248 + (rng() - 0.5) * 120, z: 88 + (rng() - 0.5) * 100, angle: rng() * 6.28, ring: false, dir: 1, speed: 2.2 + rng() * 1.6 };
@@ -126,7 +147,9 @@ export function buildCrowdAndTraffic(scene) {
     const car = buildCar(carColors[i % 8]);
     car.scale.setScalar(1.3);
     scene.add(car);
-    cars.push({ mesh: car, angle: (i / 36) * Math.PI * 2 + rng() * 0.08, lane: i % 2 ? 6.5 : -6.5,
+    let carAngle = (i / 36) * Math.PI * 2 + rng() * 0.08;
+    if (carAngle > 1.55 && carAngle < 1.95) carAngle += 0.6;
+    cars.push({ mesh: car, angle: carAngle, lane: i % 2 ? 6.5 : -6.5,
       speed: (i % 2 ? 1 : -1) * (0.028 + rng() * 0.02) });
   }
   const boats = [];
@@ -138,7 +161,9 @@ export function buildCrowdAndTraffic(scene) {
   }
   // Parked scooters and cars near the harbor and market for street life.
   for (let i = 0; i < 12; i++) {
-    const a = rng() * 6.28, r = RING_RADIUS + 17.5;
+    let a = rng() * 6.28;
+    if (a > 1.45 && a < 2.05) a += 0.75;
+    const r = RING_RADIUS + 17.5;
     const parked = i % 3 === 0 ? buildCar(carColors[(i + 2) % 8]) : buildScooter();
     parked.position.set(Math.cos(a) * r, 0.45, Math.sin(a) * r);
     parked.rotation.y = -a + (rng() - 0.5) * 0.4;
@@ -156,15 +181,16 @@ export function buildCrowdAndTraffic(scene) {
       height: 55 + rng() * 45, speed: 0.02 + rng() * 0.025, phase: rng() * 9 });
   }
   const clouds = [];
-  for (let i = 0; i < 16; i++) {
+  const cloudMat = new THREE.MeshLambertMaterial({
+    color: 0xfff1e0, emissive: 0x664433, transparent: true, opacity: 0.92 });
+  for (let i = 0; i < 22; i++) {
     const cloud = new THREE.Group();
-    const mat = new THREE.MeshLambertMaterial({ color: 0xffffff, transparent: true, opacity: 0.88 });
-    for (let k = 0; k < 5; k++) {
-      const puff = new THREE.Mesh(sphGeo(7 + rng() * 9), mat);
-      puff.position.set(k * 9 - 18 + rng() * 5, rng() * 3.5, rng() * 8 - 4);
-      puff.scale.y = 0.45; cloud.add(puff);
+    for (let k = 0; k < 6; k++) {
+      const puff = new THREE.Mesh(sphGeo(8 + rng() * 11), cloudMat);
+      puff.position.set(k * 10 - 25 + rng() * 6, rng() * 4, rng() * 9 - 4.5);
+      puff.scale.y = 0.42; cloud.add(puff);
     }
-    cloud.position.set((rng() - 0.5) * 1300, 150 + rng() * 70, (rng() - 0.5) * 1300);
+    cloud.position.set((rng() - 0.5) * 1500, 118 + rng() * 85, (rng() - 0.5) * 1500);
     scene.add(cloud);
     clouds.push({ mesh: cloud, drift: 1.6 + rng() * 2.2 });
   }

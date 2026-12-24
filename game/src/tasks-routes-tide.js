@@ -73,26 +73,29 @@ export const STORY_TASKS = [
     target: { x: DISTRICTS[0].x, z: DISTRICTS[0].z }, targetName: 'HARBOR STEPS', pay: 72 },
 ];
 
-// Three priced ways to everywhere. Numbers move with tide, wind and market traffic.
+// Three priced ways to everywhere — a real triangle, no route wins every number:
+// the coast road is safe and cheap but slow, the causeway is fastest with a rush
+// bonus but the flood can take it, the work-boat is steady yet thirsty and the
+// harbor fee comes out of your pay. Numbers move with tide, wind and traffic.
 export function priceRoutes(state, targetName) {
   const tide = tideState(state.hour);
   const wind = windAt(state.day, state.hour);
   const marketBusy = state.hour > 17 && state.hour < 23;
-  const causewayMins = tide.flooded ? 0 : Math.round(9 + tide.level * 7);
+  const causewayMins = tide.flooded ? 0 : Math.round(8 + tide.level * 6);
   return [
-    { key: 1, name: 'Coast road', via: 'Harbor Steps → Ferris pier → shore lane',
-      mins: marketBusy ? 17 : 13, fuel: 11, pay: state.task.pay,
-      note: marketBusy ? 'market carts slow the east bend' : 'dry, lit, predictable',
-      risk: 'safe', color: '#37e0a0' },
+    { key: 1, name: 'Coast road', via: 'via Ferris pier · shore lane',
+      mins: marketBusy ? 24 : 19, fuel: 6, pay: state.task.pay,
+      note: marketBusy ? 'dry + lit · market carts slow you' : 'dry, lit, predictable',
+      risk: 'safe but slow', color: '#37e0a0' },
     { key: 2, name: 'Tidal causeway', via: 'stone spine straight to Gullrock',
-      mins: tide.flooded ? 0 : causewayMins, fuel: 5, pay: state.task.pay + 18,
-      note: tide.flooded ? `under water · bare at ${tide.nextBare}` : `dry till ${tide.nextFlood} · spray on the stones`,
-      risk: tide.flooded ? 'closed' : tide.level > 0.6 ? 'wet wheels' : 'fastest',
+      mins: tide.flooded ? 0 : causewayMins, fuel: 4, pay: state.task.pay + 18,
+      note: tide.flooded ? `under water · bare at ${tide.nextBare}` : `floods ${tide.nextFlood} · spray on stones`,
+      risk: tide.flooded ? 'closed' : tide.level > 0.6 ? 'flood risk' : 'fastest',
       color: tide.flooded ? '#ff8a7a' : '#ffd166' },
     { key: 3, name: 'Work-boat', via: `harbor jetty · wind ${wind.dir} ${wind.knots} kn`,
-      mins: Math.round(21 * wind.boatFactor), fuel: 7, pay: state.task.pay + 8,
-      note: wind.boatFactor < 1 ? 'tailwind · gulls approve' : 'headwind · chop on the point',
-      risk: 'slow but sure', color: '#9be7ff' },
+      mins: Math.round(21 * wind.boatFactor), fuel: 14, pay: Math.max(10, state.task.pay - 8),
+      note: wind.boatFactor < 1 ? 'harbor fee −$8 · tailwind' : 'harbor fee −$8 · headwind chop',
+      risk: 'steady', color: '#9be7ff' },
   ];
 }
 

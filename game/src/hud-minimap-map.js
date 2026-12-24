@@ -1,6 +1,17 @@
 // TIDEPOST interface: mission panel, priced routes, round minimap with the dashed
 // route, and the full island map — drawn from the world's own coordinates.
-import { DISTRICTS, LANDMARKS, RING_RADIUS, CAUSEWAY } from './world-island.js';
+import { DISTRICTS, LANDMARKS, RING_RADIUS, CAUSEWAY, coastRadiusAt } from './world-island.js';
+
+// Trace the island's real shoreline (coves and headlands included) on a 2D map.
+function traceCoastline(g, px, pz, inset) {
+  g.beginPath();
+  for (let i = 0; i <= 96; i++) {
+    const a = (i / 96) * Math.PI * 2, r = coastRadiusAt(a) - inset;
+    const x = px(Math.cos(a) * r), y = pz(Math.sin(a) * r);
+    if (i === 0) g.moveTo(x, y); else g.lineTo(x, y);
+  }
+  g.closePath();
+}
 import { tideState, windAt, formatClock, daypartName, priceRoutes } from './tasks-routes-tide.js';
 
 const $ = (id) => document.getElementById(id);
@@ -21,9 +32,9 @@ export function renderRoutePanel(state) {
   $('routeList').innerHTML = routes.map((r) => `
     <div class="route ${state.routeChoice === r.key ? 'sel' : ''}">
       <div class="key">${r.key}</div>
-      <div><div class="name">${r.name} <span style="color:${r.color};font-size:12px">· ${r.risk.toUpperCase()}</span></div>
+      <div><div class="name">${r.name} <span style="color:${r.color};font-size:11px">· ${r.risk.toUpperCase()}</span></div>
       <div class="meta">${r.via}<br>${r.note}</div></div>
-      <div class="price">${r.mins ? `${r.mins} min` : '—'}<small>fuel ${r.fuel}% · pays $${r.pay}</small></div>
+      <div class="price">${r.mins ? `${r.mins} min` : '—'}<small>fuel ${r.fuel}%<br>pays $${r.pay}</small></div>
     </div>`).join('');
   return routes;
 }
@@ -55,8 +66,8 @@ export function renderHud(state, player, district) {
     : player.mode === 'boat' ? 'WORK-BOAT · “MAILWIND”' : 'ON FOOT · POST BAG 6 KG';
   const fuelBars = '▮'.repeat(Math.max(0, Math.round(state.fuel / 20))) + '▯'.repeat(5 - Math.max(0, Math.round(state.fuel / 20)));
   $('fuelLine').textContent = player.mode === 'foot'
-    ? `STAMINA ${fuelBars} · NEAREST SCOOTER 12 M`
-    : `FUEL ${fuelBars} ${Math.round(state.fuel)}% · NEXT PUMP: HARBOR 0.4 KM`;
+    ? `STAMINA ${fuelBars} · SCOOTER 12 M`
+    : `FUEL ${fuelBars} ${Math.round(state.fuel)}% · PUMP 0.4 KM`;
   $('logRows').innerHTML = state.log.slice(0, 4).map((row) =>
     `<div><span>${row.when} ${row.what}</span><b>+$${row.pay}</b></div>`).join('');
 }
@@ -68,20 +79,22 @@ export function drawMinimap(state, player) {
   const px = (x) => mid + x * scale, pz = (z) => mid + z * scale;
   g.clearRect(0, 0, S, S);
   g.fillStyle = '#0d4a66'; g.beginPath(); g.arc(mid, mid, mid - 2, 0, 7); g.fill();
-  g.fillStyle = '#69b85c'; g.beginPath(); g.arc(px(0), pz(0), 338 * scale, 0, 7); g.fill();
-  g.fillStyle = '#f2dc9f'; g.beginPath(); g.arc(px(0), pz(0), 338 * scale, 0, 7);
-  g.lineWidth = 5; g.strokeStyle = '#f2dc9f'; g.stroke();
+  traceCoastline(g, px, pz, 0); g.fillStyle = '#f2dc9f'; g.fill();
+  traceCoastline(g, px, pz, 26); g.fillStyle = '#69b85c'; g.fill();
+  g.fillStyle = '#f2dc9f';
+  g.beginPath(); g.arc(px(LANDMARKS.ternCay.x), pz(LANDMARKS.ternCay.z), 68 * scale, 0, 7); g.fill();
+  g.beginPath(); g.arc(px(LANDMARKS.lighthouse.x), pz(LANDMARKS.lighthouse.z), 48 * scale, 0, 7); g.fill();
   g.fillStyle = '#69b85c';
-  g.beginPath(); g.arc(px(LANDMARKS.ternCay.x), pz(LANDMARKS.ternCay.z), 62 * scale, 0, 7); g.fill();
-  g.beginPath(); g.arc(px(LANDMARKS.lighthouse.x), pz(LANDMARKS.lighthouse.z), 42 * scale, 0, 7); g.fill();
+  g.beginPath(); g.arc(px(LANDMARKS.ternCay.x), pz(LANDMARKS.ternCay.z), 50 * scale, 0, 7); g.fill();
+  g.beginPath(); g.arc(px(LANDMARKS.lighthouse.x), pz(LANDMARKS.lighthouse.z), 34 * scale, 0, 7); g.fill();
   for (const d of DISTRICTS) {
-    g.fillStyle = d.color; g.globalAlpha = 0.4;
-    g.beginPath(); g.arc(px(d.x), pz(d.z), 62 * scale, 0, 7); g.fill();
+    g.fillStyle = d.color; g.globalAlpha = 0.28;
+    g.beginPath(); g.arc(px(d.x), pz(d.z), 46 * scale, 0, 7); g.fill();
   }
   g.globalAlpha = 1;
-  g.strokeStyle = '#3c4654'; g.lineWidth = 7;
+  g.strokeStyle = '#3c4654'; g.lineWidth = 5.5;
   g.beginPath(); g.arc(px(0), pz(0), RING_RADIUS * scale, 0, 7); g.stroke();
-  g.strokeStyle = 'rgba(60,70,84,.85)'; g.lineWidth = 3.4;
+  g.strokeStyle = 'rgba(60,70,84,.8)'; g.lineWidth = 2.6;
   for (const d of DISTRICTS) { g.beginPath(); g.moveTo(px(0), pz(0)); g.lineTo(px(d.x), pz(d.z)); g.stroke(); }
   g.strokeStyle = tideState(state.hour).flooded ? '#ff8a7a' : '#ffd166';
   g.lineWidth = 3; g.setLineDash([4, 3]);
@@ -96,7 +109,7 @@ export function drawMinimap(state, player) {
   g.strokeStyle = '#ffd166'; g.lineWidth = 4.2; g.setLineDash([7, 4]);
   g.beginPath(); g.moveTo(px(player.x), pz(player.z));
   if (state.routeChoice === 2) g.lineTo(px(CAUSEWAY.from.x), pz(CAUSEWAY.from.z));
-  if (state.routeChoice === 3) g.lineTo(px(-40), pz(330));
+  if (state.routeChoice === 3) g.lineTo(px(-40), pz(356));
   g.lineTo(px(t.x), pz(t.z)); g.stroke(); g.setLineDash([]);
   g.fillStyle = '#ff5d5d';
   g.beginPath(); g.arc(px(t.x), pz(t.z), 6, 0, 7); g.fill();
@@ -123,22 +136,25 @@ export function drawFullMap(state, player, book, saves) {
     g.fillStyle = 'rgba(255,255,255,.14)';
     g.fillRect((i * 173) % W, (i * 97) % H, 26, 2);
   }
-  g.fillStyle = '#f2dc9f'; g.beginPath(); g.arc(px(0), pz(0), 342 * scale, 0, 7); g.fill();
-  g.fillStyle = '#69b85c'; g.beginPath(); g.arc(px(0), pz(0), 326 * scale, 0, 7); g.fill();
+  traceCoastline(g, px, pz, 0); g.fillStyle = '#f2dc9f'; g.fill();
+  traceCoastline(g, px, pz, 24); g.fillStyle = '#69b85c'; g.fill();
   g.fillStyle = '#4a9e52';
-  g.beginPath(); g.arc(px(30), pz(-228), 78 * scale, 0, 7); g.fill();
-  g.beginPath(); g.arc(px(198), pz(-198), 72 * scale, 0, 7); g.fill();
+  g.beginPath(); g.ellipse(px(30), pz(-228), 84 * scale, 62 * scale, 0.5, 0, 7); g.fill();
+  g.beginPath(); g.ellipse(px(198), pz(-198), 76 * scale, 58 * scale, -0.4, 0, 7); g.fill();
   g.fillStyle = '#8fd45f';
   for (let i = 0; i < 5; i++) { g.beginPath(); g.arc(px(-238), pz(26), (58 - i * 10) * scale, 0, 7); g.strokeStyle = '#5da856'; g.lineWidth = 7; g.stroke(); }
+  g.fillStyle = '#f2dc9f';
+  g.beginPath(); g.arc(px(LANDMARKS.ternCay.x), pz(LANDMARKS.ternCay.z), 72 * scale, 0, 7); g.fill();
+  g.beginPath(); g.arc(px(LANDMARKS.lighthouse.x), pz(LANDMARKS.lighthouse.z), 52 * scale, 0, 7); g.fill();
   g.fillStyle = '#69b85c';
-  g.beginPath(); g.arc(px(LANDMARKS.ternCay.x), pz(LANDMARKS.ternCay.z), 66 * scale, 0, 7); g.fill();
-  g.beginPath(); g.arc(px(LANDMARKS.lighthouse.x), pz(LANDMARKS.lighthouse.z), 46 * scale, 0, 7); g.fill();
+  g.beginPath(); g.arc(px(LANDMARKS.ternCay.x), pz(LANDMARKS.ternCay.z), 54 * scale, 0, 7); g.fill();
+  g.beginPath(); g.arc(px(LANDMARKS.lighthouse.x), pz(LANDMARKS.lighthouse.z), 36 * scale, 0, 7); g.fill();
   g.strokeStyle = '#3c4654'; g.lineWidth = 13;
   g.beginPath(); g.arc(px(0), pz(0), RING_RADIUS * scale, 0, 7); g.stroke();
   g.lineWidth = 7;
   for (const d of DISTRICTS) { g.beginPath(); g.moveTo(px(0), pz(0)); g.lineTo(px(d.x), pz(d.z)); g.stroke(); }
   g.strokeStyle = tideState(state.hour).flooded ? '#ff8a7a' : '#ffd166';
-  g.lineWidth = 8; g.setLineDash([12, 8]);
+  g.lineWidth = 5; g.setLineDash([10, 7]);
   g.beginPath(); g.moveTo(px(CAUSEWAY.from.x), pz(CAUSEWAY.from.z)); g.lineTo(px(CAUSEWAY.to.x), pz(CAUSEWAY.to.z)); g.stroke();
   g.setLineDash([]);
   g.fillStyle = '#fff'; g.font = '900 34px Arial'; g.textAlign = 'left';
@@ -155,9 +171,9 @@ export function drawFullMap(state, player, book, saves) {
     g.fillStyle = 'rgba(255,255,255,.92)'; g.font = '700 12.5px Arial';
     g.fillText(`rep ${state.rep[d.id]}%`, px(d.x), pz(d.z) + 27);
   }
-  const marks = [[LANDMARKS.lighthouse, 'GULLROCK LIGHT', -6, -16], [LANDMARKS.ferris, 'HARBOR WHEEL', -8, 28],
-    [LANDMARKS.radio, 'SIGNAL MAST', 42, -14], [LANDMARKS.clock, 'CLOCK TOWER', 74, 16],
-    [LANDMARKS.windmill, 'TERRACE MILL', -16, -14], [LANDMARKS.ternCay, 'TERN CAY (BOAT)', 0, -16]];
+  const marks = [[LANDMARKS.lighthouse, 'GULLROCK LIGHT', 8, -24], [LANDMARKS.ferris, 'HARBOR WHEEL', 20, 32],
+    [LANDMARKS.radio, 'SIGNAL MAST', 44, -16], [LANDMARKS.clock, 'CLOCK TOWER', -80, 20],
+    [LANDMARKS.windmill, 'TERRACE MILL', -56, -10], [LANDMARKS.ternCay, 'TERN CAY (BOAT)', 0, -18]];
   g.textAlign = 'center';
   for (const [p, label, ox, oy] of marks) {
     g.fillStyle = '#ff5d5d'; g.beginPath(); g.arc(px(p.x), pz(p.z), 6, 0, 7); g.fill();
@@ -169,7 +185,7 @@ export function drawFullMap(state, player, book, saves) {
   g.strokeStyle = '#ffd166'; g.lineWidth = 4; g.setLineDash([9, 7]);
   g.beginPath(); g.moveTo(px(player.x), pz(player.z));
   if (state.routeChoice === 2) g.lineTo(px(CAUSEWAY.from.x), pz(CAUSEWAY.from.z));
-  if (state.routeChoice === 3) g.lineTo(px(-40), pz(330));
+  if (state.routeChoice === 3) g.lineTo(px(-40), pz(356));
   g.lineTo(px(t.x), pz(t.z)); g.stroke();
   g.setLineDash([]);
   g.save(); g.translate(px(player.x), pz(player.z)); g.rotate(-player.heading + Math.PI);

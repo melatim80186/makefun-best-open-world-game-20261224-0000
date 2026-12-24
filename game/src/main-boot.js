@@ -15,18 +15,19 @@ renderer.setPixelRatio(Math.min(devicePixelRatio, 2));
 renderer.shadowMap.enabled = true;
 renderer.shadowMap.type = THREE.PCFShadowMap;
 const scene = new THREE.Scene();
-scene.fog = new THREE.Fog(0xf6c99b, 560, 2100);
+scene.fog = new THREE.Fog(0xf2b183, 430, 1950);
 const camera = new THREE.PerspectiveCamera(58, innerWidth / innerHeight, 0.5, 3200);
 
 const hemi = new THREE.HemisphereLight(0xbfe3ff, 0x8a6a4e, 0.95); scene.add(hemi);
 const sun = new THREE.DirectionalLight(0xffd9a0, 2.4);
 sun.castShadow = true;
-sun.shadow.mapSize.set(2048, 2048);
-sun.shadow.camera.left = -190; sun.shadow.camera.right = 190;
-sun.shadow.camera.top = 190; sun.shadow.camera.bottom = -190;
-sun.shadow.camera.far = 900; sun.shadow.bias = -0.0006;
+sun.shadow.mapSize.set(1024, 1024);
+sun.shadow.camera.left = -135; sun.shadow.camera.right = 135;
+sun.shadow.camera.top = 135; sun.shadow.camera.bottom = -135;
+sun.shadow.camera.near = 150; sun.shadow.camera.far = 1700;
+sun.shadow.bias = -0.0008; sun.shadow.normalBias = 0.6;
 scene.add(sun, sun.target);
-const sunDisc = new THREE.Mesh(new THREE.CircleGeometry(46, 32),
+const sunDisc = new THREE.Mesh(new THREE.CircleGeometry(72, 32),
   new THREE.MeshBasicMaterial({ color: 0xffe6b0, fog: false }));
 scene.add(sunDisc);
 // Gradient sky dome: horizon glow under a deeper zenith, retinted by the clock.
@@ -62,13 +63,16 @@ const courier = buildPerson(0x0d7a8c, 0x2c3e50, 0xc98a5f, 0xffd166);
 courier.scale.setScalar(1.7); scene.add(courier);
 const scooter = buildScooter(); scooter.scale.setScalar(1.95); scene.add(scooter);
 const boat = buildBoat(0x2a7a9e); boat.scale.setScalar(1.6); scene.add(boat);
-const player = { x: 60, z: 228, heading: -Math.PI / 2, speedKmh: 0, mode: 'scooter', walkPhase: 0 };
+const player = { x: 60, z: 228, heading: -Math.PI / 2, speedKmh: 0, mode: 'scooter', walkPhase: 0, lean: 0 };
 const parkedScooter = { x: 52, z: 224, heading: -Math.PI / 2 };
-const mooredBoat = { x: -40, z: 332, heading: 0.4 };
+const mooredBoat = { x: -40, z: 358, heading: 0.4 };
+// Chase-camera framing: a slight three-quarter offset so the courier, wheels
+// and handlebar read in profile while landmarks stay ahead. Scenes retune it.
+const cam = { dist: 24, height: 10.5, side: 5, yaw: -0.16, lookAhead: 30, lookY: 7.5, lookSide: 2 };
 
 // Delivery beacon: a light pillar and ring you can steer by from anywhere.
 const beacon = new THREE.Group();
-const pillar = new THREE.Mesh(new THREE.CylinderGeometry(3.2, 5.2, 90, 14, 1, true),
+const pillar = new THREE.Mesh(new THREE.CylinderGeometry(2.2, 3.4, 90, 14, 1, true),
   new THREE.MeshBasicMaterial({ color: 0xffd166, transparent: true, opacity: 0.3, depthWrite: false, side: THREE.DoubleSide }));
 pillar.position.y = 45; beacon.add(pillar);
 const beaconRing = new THREE.Mesh(new THREE.TorusGeometry(9, 0.7, 8, 36),
@@ -199,6 +203,9 @@ function stepPlayer(dt) {
   }
   const steerAuthority = player.mode === 'foot' ? 1 : Math.min(1, Math.abs(player.speedKmh) / 16 + 0.12);
   player.heading += turn * specs.turnRate * steerAuthority * dt * (player.speedKmh < 0 ? -1 : 1);
+  const leanTarget = player.mode === 'scooter'
+    ? turn * Math.min(0.3, Math.abs(player.speedKmh) * 0.005) : 0;
+  player.lean += (leanTarget - player.lean) * Math.min(1, dt * 5);
   let speed = player.speedKmh / 3.6;
   const onCauseway = nearCauseway(player.x, player.z);
   if (onCauseway && tideState(state.hour).flooded && player.mode !== 'boat') {
@@ -211,7 +218,7 @@ function stepPlayer(dt) {
   const nx = player.x + Math.sin(player.heading) * speed * dt;
   const nz = player.z + Math.cos(player.heading) * speed * dt;
   if (player.mode === 'boat') {
-    if (!isOnLand(nx, nz) || Math.hypot(nx, nz) > 336) { player.x = nx; player.z = nz; }
+    if (!isOnLand(nx, nz) || nearCauseway(nx, nz)) { player.x = nx; player.z = nz; }
     else player.speedKmh *= 0.4;
   } else if (isOnLand(nx, nz) || nearCauseway(nx, nz)) { player.x = nx; player.z = nz; }
   else player.speedKmh *= 0.35;
@@ -228,9 +235,9 @@ const SKY_KEYS = [
   { h: 5, sky: 0x1a2c4e, fog: 0x2a3c5c, sun: 0xaac4e8, sunI: 0.4, hemiI: 0.5, stars: 0.8 },
   { h: 7, sky: 0xffc98f, fog: 0xf6c99b, sun: 0xffc27a, sunI: 2.1, hemiI: 0.9, stars: 0 },
   { h: 12, sky: 0x7ec8f2, fog: 0xbfe3f2, sun: 0xfff2d8, sunI: 2.7, hemiI: 1.05, stars: 0 },
-  { h: 17.5, sky: 0x8fd0e8, fog: 0xd8e4d8, sun: 0xffe2ae, sunI: 2.4, hemiI: 0.98, stars: 0 },
-  { h: 18.8, sky: 0xffb877, fog: 0xf6c99b, sun: 0xffab5e, sunI: 2.2, hemiI: 0.88, stars: 0 },
-  { h: 20, sky: 0x5a4a7e, fog: 0x6e5a7e, sun: 0xff9a7a, sunI: 0.9, hemiI: 0.62, stars: 0.35 },
+  { h: 17.5, sky: 0x7ec0e8, fog: 0xd8e4d8, sun: 0xffe2ae, sunI: 2.4, hemiI: 0.98, stars: 0 },
+  { h: 18.8, sky: 0x6f96d8, fog: 0xf2b183, sun: 0xffab5e, sunI: 2.4, hemiI: 0.9, stars: 0 },
+  { h: 20, sky: 0x55497e, fog: 0xa06a72, sun: 0xff9a7a, sunI: 1.15, hemiI: 0.66, stars: 0.35 },
   { h: 21.5, sky: 0x1a2447, fog: 0x24365c, sun: 0x8fb4e0, sunI: 0.5, hemiI: 0.66, stars: 1 },
   { h: 24, sky: 0x0a1830, fog: 0x12263e, sun: 0x8fb4e0, sunI: 0.25, hemiI: 0.42, stars: 1 },
 ];
@@ -250,10 +257,11 @@ function applySky(hour) {
   hemi.intensity = THREE.MathUtils.lerp(a.hemiI, b.hemiI, t);
   stars.material.opacity = THREE.MathUtils.lerp(a.stars, b.stars, t);
   const sunAngle = ((hour - 6) / 12) * Math.PI;
-  const sx = Math.cos(sunAngle) * 900, sy = Math.max(38, Math.sin(sunAngle) * 760);
-  sun.position.set(player.x + sx, sy, player.z + 260);
+  const sx = Math.cos(sunAngle) * 900;
+  const sy = Math.max(170, Math.sin(sunAngle) * 760);   // low sun, readable shadows
+  sun.position.set(player.x + sx, sy, player.z + 300);
   sun.target.position.set(player.x, 0, player.z);
-  sunDisc.position.set(player.x + sx * 1.9, Math.max(55, sy * 1.35), player.z + 130);
+  sunDisc.position.set(player.x + sx * 1.9, Math.max(70, Math.sin(sunAngle) * 900), player.z - 260);
   sunDisc.lookAt(camera.position);
   sunDisc.material.color.copy(sun.color);
   sunDisc.visible = hour > 5.6 && hour < 20.4;
@@ -263,9 +271,10 @@ function placeActors(t) {
   const groundY = groundHeight(player.x, player.z);
   if (player.mode === 'scooter') {
     scooter.position.set(player.x, Math.max(0.45, groundY) + 0.05, player.z);
-    scooter.rotation.set(0, player.heading, Math.sin(t * 22) * Math.min(0.02, Math.abs(player.speedKmh) * 0.0004));
+    scooter.rotation.set(0, player.heading,
+      player.lean + Math.sin(t * 22) * Math.min(0.02, Math.abs(player.speedKmh) * 0.0004));
     courier.position.set(player.x - Math.sin(player.heading) * 0.4, scooter.position.y + 1.62, player.z - Math.cos(player.heading) * 0.4);
-    courier.rotation.set(0.16, player.heading, 0);
+    courier.rotation.set(0.16, player.heading, player.lean * 0.85);
     swingLimbs(courier, 0, 0);
     const L = courier.userData.limbs;
     L.armL.rotation.x = L.armR.rotation.x = -0.95;
@@ -276,7 +285,7 @@ function placeActors(t) {
   } else if (player.mode === 'boat') {
     boat.position.set(player.x, -0.35 + Math.sin(t * 1.5) * 0.32, player.z);
     boat.rotation.set(Math.sin(t * 1.2) * 0.03, player.heading, Math.sin(t * 1.05) * 0.05);
-    courier.position.set(player.x - Math.sin(player.heading) * 2.2, 3.4, player.z - Math.cos(player.heading) * 2.2);
+    courier.position.set(player.x + Math.sin(player.heading) * 3.6, 3.1, player.z + Math.cos(player.heading) * 3.6);
     courier.rotation.set(0, player.heading, 0);
     swingLimbs(courier, player.walkPhase, 0.08);
     scooter.position.set(parkedScooter.x, Math.max(0.45, groundHeight(parkedScooter.x, parkedScooter.z)), parkedScooter.z);
@@ -297,16 +306,27 @@ function placeActors(t) {
   beaconRing.scale.setScalar(1 + Math.sin(t * 3) * 0.09);
 }
 
+function cameraPose() {
+  const yaw = player.heading + cam.yaw + lookYaw;
+  const fx = Math.sin(yaw), fz = Math.cos(yaw);
+  const rx = -fz, rz = fx;   // screen-right on the ground plane
+  const cx = player.x - fx * cam.dist + rx * cam.side;
+  const cz = player.z - fz * cam.dist + rz * cam.side;
+  const cy = Math.max(groundHeight(cx, cz) + 4.5, cam.height + lookPitch * 22);
+  return { pos: new THREE.Vector3(cx, cy, cz),
+    look: new THREE.Vector3(player.x + fx * cam.lookAhead + rx * cam.lookSide,
+      cam.lookY, player.z + fz * cam.lookAhead + rz * cam.lookSide) };
+}
 function updateCamera(dt) {
   if (!dragging) { lookYaw *= Math.max(0, 1 - dt * 0.7); lookPitch *= Math.max(0, 1 - dt * 0.7); }
-  const dist = player.mode === 'boat' ? 30 : player.mode === 'scooter' ? 16.5 : 14;
-  const height = player.mode === 'boat' ? 11.5 : 7.4;
-  const yaw = player.heading + lookYaw;
-  const cx = player.x - Math.sin(yaw) * dist;
-  const cz = player.z - Math.cos(yaw) * dist;
-  const cy = Math.max(groundHeight(cx, cz) + 4.5, height + lookPitch * 22);
-  camera.position.lerp(new THREE.Vector3(cx, cy, cz), Math.min(1, dt * 4.2));
-  camera.lookAt(player.x + Math.sin(player.heading) * 24, 5.2, player.z + Math.cos(player.heading) * 24);
+  const pose = cameraPose();
+  camera.position.lerp(pose.pos, Math.min(1, dt * 4.2));
+  camera.lookAt(pose.look);
+}
+function snapCamera() {
+  const pose = cameraPose();
+  camera.position.copy(pose.pos);
+  camera.lookAt(pose.look);
 }
 
 // Deterministic scene presets: the same island moments the screenshots show,
@@ -314,30 +334,45 @@ function updateCamera(dt) {
 function setScene(name) {
   if (name === 'market') {
     state.hour = 21.4; state.taskIndex = 1; state.task = STORY_TASKS[1]; state.routeChoice = 1;
-    player.mode = 'foot'; player.x = 238; player.z = 136; player.heading = Math.PI - 0.18; player.speedKmh = 5;
-    parkedScooter.x = 228; parkedScooter.z = 146; parkedScooter.heading = 2.4;
+    player.mode = 'foot'; player.x = 232; player.z = 130; player.heading = 2.9; player.speedKmh = 5;
+    player.lean = 0;
+    Object.assign(cam, { dist: 22, height: 11.5, side: -9, yaw: -0.15, lookAhead: 28, lookY: 7, lookSide: -2 });
+    parkedScooter.x = 214; parkedScooter.z = 152; parkedScooter.heading = 2.4;
     setDialog('Nia of the Nets', 'Stall 9 · Lantern Market',
       'Forty lanterns and the drums start in ten minutes. You are a saint with a post bag.');
     document.getElementById('parcelLine').innerHTML = 'Lanterns: <b style="color:#ffd166">40 / 40</b> · drums in 10 min';
   } else if (name === 'tide') {
     state.hour = 19.85; state.taskIndex = 2; state.task = STORY_TASKS[2]; state.routeChoice = 3;
-    player.mode = 'boat'; player.x = -374; player.z = 42; player.heading = 2.42; player.speedKmh = 19;
+    player.mode = 'boat'; player.x = -452; player.z = 64; player.heading = 2.2; player.speedKmh = 19;
+    player.lean = 0;
+    Object.assign(cam, { dist: 32, height: 12.5, side: -14, yaw: -0.12, lookAhead: 34, lookY: 7, lookSide: 2 });
     setDialog('Captain Rook', 'Harbor radio · channel 6',
-      'Causeway\'s awash, courier. Boat\'s slower, but she floats. Your call, as always.');
+      'Causeway\'s awash, courier. Boat beats the coast road tonight — if you\'ve fuel.');
     document.getElementById('parcelLine').innerHTML = 'Mail sack: <b style="color:#37e0a0">dry</b> · spray rising';
   } else if (name === 'map') {
-    state.hour = 18.7; player.mode = 'scooter'; player.x = 60; player.z = 228;
-    player.heading = -Math.PI / 2; player.speedKmh = 0;
+    state.hour = 19.22; player.mode = 'scooter'; player.x = 60; player.z = 228;
+    player.heading = -Math.PI / 2; player.speedKmh = 0; player.lean = 0;
+    Object.assign(cam, { dist: 24, height: 10.5, side: 5, yaw: -0.16, lookAhead: 30, lookY: 7.5, lookSide: 2 });
     if (!mapOpen) toggleMap();
-  } else { // cover: golden hour on the coast road, wheel and lighthouse ahead
-    state.hour = 18.55; state.taskIndex = 0; state.task = STORY_TASKS[0]; state.routeChoice = 2;
-    player.mode = 'scooter'; player.x = -18; player.z = 234; player.heading = -1.82;
-    player.speedKmh = 47;
+  } else { // cover: 19:13 on the coast bend — wheel whole, lighthouse beacon, sea
+    state.hour = 19.22; state.taskIndex = 0; state.task = STORY_TASKS[0]; state.routeChoice = 2;
+    player.mode = 'scooter'; player.x = -70; player.z = 226; player.heading = -1.95;
+    player.speedKmh = 47; player.lean = 0.17;
+    Object.assign(cam, { dist: 26, height: 9, side: -13, yaw: -0.14, lookAhead: 30, lookY: 6.5, lookSide: 7 });
+    // Stage the living street near the camera: traffic both ways, walkers ashore.
+    const stagedCars = [[1.99, -6.5, 0.038], [2.15, 6.5, -0.045], [2.34, -6.5, 0.034], [2.54, 6.5, -0.04]];
+    stagedCars.forEach(([angle, lane, speed], i) => {
+      Object.assign(crowd.cars[i], { angle, lane, speed });
+    });
+    const stagedWalkers = [[2.02, 1], [2.2, 1], [2.38, -1], [2.55, 1], [2.68, -1]];
+    stagedWalkers.forEach(([angle, dir], i) => {
+      Object.assign(crowd.walkers[i], { angle, dir, ring: true });
+    });
     setDialog('Maud Ellery', 'Lighthouse keeper · radio',
-      'Road\'s still dry, love, but the causeway goes under at 19:25. Don\'t dawdle on the coast.');
+      'Causeway goes under at 19:25, love — twelve minutes. Coast\'s safe, boat\'s steady.');
     document.getElementById('parcelLine').innerHTML = 'Cold-box: <b style="color:#37e0a0">4.2°C safe</b> · 38 min left';
   }
-  camera.position.set(player.x - Math.sin(player.heading) * 24, 10.5, player.z - Math.cos(player.heading) * 24);
+  snapCamera();
   refreshPanels();
 }
 const params = new URLSearchParams(location.search);
@@ -349,6 +384,7 @@ applySky(state.hour);
 updateCamera(1);
 const freezeClock = params.has('still');
 window.__tidepost = { state, player, setScene, chooseRoute, toggleVehicle, toggleMap,
+  camera, landmarks: LANDMARKS, cam, snapCamera,
   version: 'TIDEPOST 1.0', districts: 6, deliveries: book.length, buildings: world.buildingCount };
 
 let last = performance.now(), hudTick = 0, gullTick = 0;
@@ -361,14 +397,14 @@ function frame(now) {
     if (state.hour >= 24) { state.hour -= 24; state.day += 1; showToast(`Day ${state.day} on the Kestrel Isles`); }
   }
   if (!mapOpen && !freezeClock) stepPlayer(dt);
-  updateCrowdAndTraffic(crowd, dt, t);
+  updateCrowdAndTraffic(crowd, freezeClock ? 0 : dt, t);
   world.ferrisWheel.rotation.z = t * 0.11;
-  world.beamPivot.rotation.y = t * 0.45;
+  world.beamPivot.rotation.y = freezeClock ? -0.7 : t * 0.45;
   world.windmillBlades.rotation.z = t * 0.9;
   world.radioBeacon.material.color.setHex(Math.sin(t * 2.6) > 0.2 ? 0xff4a4a : 0x5c1a1a);
   const tide = tideState(state.hour);
   world.sea.position.y = -1.7 + tide.level * 1.9;
-  world.foam.position.y = world.sea.position.y + 0.55;
+  world.foam.position.y = world.sea.position.y + 0.55 + Math.sin(t * 1.4) * 0.12;
   world.causeway.position.y = 1.15 - tide.level * 1.55;
   world.volcanoSmoke.position.x = LANDMARKS.volcano.x + 30 + Math.sin(t * 0.12) * 16;
   placeActors(t);

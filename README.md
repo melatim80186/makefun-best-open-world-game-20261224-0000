@@ -10,7 +10,10 @@ Signal Hill), a lighthouse islet across a tidal causeway, and a boat-only cay.
 You are the island post rider. The tide floods the causeway twice a day, the
 wind prices the boat, and the market clogs the coast road at night — so every
 one of the 48 deliveries is a route decision with the numbers on screen:
-minutes, fuel, risk, pay.
+minutes, fuel, risk, pay. No route wins every number — the coast road is safe
+and cheap but slow, the causeway is fastest with a rush bonus until the flood
+takes it, and the work-boat is steady but thirsty, with the harbor fee out of
+your pay.
 
 ## How to play
 

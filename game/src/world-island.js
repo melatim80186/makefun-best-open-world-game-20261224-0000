@@ -3,7 +3,7 @@
 import * as THREE from 'three';
 
 export const DISTRICTS = [
-  { id: 'harbor',  name: 'Harbor Steps',  x: -70,  z: 248, color: '#ffb35c', palette: [0xf6c177, 0xebbcba, 0xf2e3c6, 0xe08e6d, 0x9ccfd8], blurb: 'Ferris pier · post office · fuel' },
+  { id: 'harbor',  name: 'Harbor Steps',  x: -70,  z: 248, color: '#ffb35c', palette: [0xf6c177, 0xebbcba, 0xf2e3c6, 0xe08e6d, 0x9ccfd8], blurb: 'Post office · cranes · fuel' },
   { id: 'market',  name: 'Lantern Market', x: 248, z: 88,  color: '#ff5d8f', palette: [0x5b2a6e, 0x7a2d5e, 0x2d4a7a, 0x8f3a4a, 0x3a6e6a], blurb: 'Neon stalls · night parcels' },
   { id: 'oldtown', name: 'Old Town',       x: 30,  z: -238, color: '#e8d8a8', palette: [0xe8d8a8, 0xd9b380, 0xc98f5f, 0xf0e6cc, 0xb87a52], blurb: 'Hill lanes · clock tower' },
   { id: 'fisher',  name: "Fisher's Row",   x: 212, z: 196, color: '#5fd0c5', palette: [0x7fc8bc, 0xe8f0e0, 0x5fa8a0, 0xf2c894, 0x88b8d8], blurb: 'Boats · nets · dawn catch' },
@@ -12,7 +12,7 @@ export const DISTRICTS = [
 ];
 export const LANDMARKS = {
   lighthouse: { name: 'Gullrock Light', x: -318, z: -62 },
-  ferris:     { name: 'Harbor Wheel',   x: -168, z: 252 },
+  ferris:     { name: 'Harbor Wheel',   x: -248, z: 128 },
   radio:      { name: 'Signal Mast',    x: 232,  z: -232 },
   clock:      { name: 'Old Town Clock', x: 30,   z: -252 },
   windmill:   { name: 'Terrace Mill',   x: -252, z: -34 },
@@ -36,8 +36,15 @@ const HILLS = [
   { x: 30, z: -250, r: 130, h: 17 }, { x: 215, z: -215, r: 120, h: 24 },
   { x: -225, z: 10, r: 120, h: 13 }, { x: -40, z: -60, r: 170, h: 7 },
 ];
+// The coast is not a dartboard circle: coves bite in, headlands push out, and
+// terrain, minimap, full map and foam all read this one shoreline function.
+export function coastRadiusAt(angle) {
+  return 340 + 24 * Math.sin(angle * 3 + 1.2) + 15 * Math.sin(angle * 5 - 0.6)
+    + 9 * Math.sin(angle * 9 + 2.0);
+}
 export function groundHeight(x, z) {
   const d = Math.hypot(x, z);
+  const coast = coastRadiusAt(Math.atan2(z, x));
   let h = 2.2 * Math.max(0, 1 - d / 345);
   for (const hill of HILLS) {
     const t = Math.max(0, 1 - Math.hypot(x - hill.x, z - hill.z) / hill.r);
@@ -45,7 +52,7 @@ export function groundHeight(x, z) {
   }
   const ringDist = Math.abs(d - RING_RADIUS);
   if (ringDist < 26) h *= 0.12 + 0.88 * (ringDist / 26);      // coast road stays flat
-  if (d > 322) h *= Math.max(0, (348 - d) / 26);               // beach falls to the sea
+  if (d > coast - 28) h *= Math.max(0, (coast + 6 - d) / 34);  // beach falls to the sea
   const cay = Math.hypot(x - LANDMARKS.ternCay.x, z - LANDMARKS.ternCay.z);
   if (cay < 78) h = Math.max(h, 4.5 * Math.max(0, 1 - cay / 78));
   const rock = Math.hypot(x - LANDMARKS.lighthouse.x, z - LANDMARKS.lighthouse.z);
@@ -53,7 +60,7 @@ export function groundHeight(x, z) {
   return h;
 }
 export function isOnLand(x, z) {
-  return Math.hypot(x, z) < 338
+  return Math.hypot(x, z) < coastRadiusAt(Math.atan2(z, x)) - 4
     || Math.hypot(x - LANDMARKS.ternCay.x, z - LANDMARKS.ternCay.z) < 66
     || Math.hypot(x - LANDMARKS.lighthouse.x, z - LANDMARKS.lighthouse.z) < 44;
 }
@@ -113,12 +120,13 @@ function buildTerrainAndSea(scene, rng) {
   for (let i = 0; i < pos.count; i++) {
     const x = pos.getX(i), z = pos.getZ(i);
     const d = Math.hypot(x, z);
+    const coast = coastRadiusAt(Math.atan2(z, x));
     const cay = Math.hypot(x - LANDMARKS.ternCay.x, z - LANDMARKS.ternCay.z);
     const rockD = Math.hypot(x - LANDMARKS.lighthouse.x, z - LANDMARKS.lighthouse.z);
     let h = groundHeight(x, z);
-    if (d > 352 && cay > 80 && rockD > 58) h = -4;
+    if (d > coast + 16 && cay > 80 && rockD > 58) h = -4;
     pos.setY(i, h);
-    if (h < 1.15 || d > 308) tmp.copy(sand);
+    if (h < 1.15 || d > coast - 36) tmp.copy(sand);
     else if (h > 15) tmp.copy(rock).lerp(grass, 0.35);
     else tmp.copy(grass).lerp(deep, Math.min(1, h / 14));
     const jitter = 0.94 + rng() * 0.12;
@@ -139,11 +147,30 @@ function buildTerrainAndSea(scene, rng) {
     green.rotation.x = -Math.PI / 2; green.position.set(spot.x, 1.6, spot.z); scene.add(green);
   }
   const sea = new THREE.Mesh(new THREE.PlaneGeometry(2600, 2600),
-    new THREE.MeshPhongMaterial({ color: 0x1a7f9e, shininess: 140, specular: 0x99ddff, transparent: true, opacity: 0.94 }));
+    new THREE.MeshPhongMaterial({ color: 0x1a7f9e, shininess: 190, specular: 0xcfeeff, transparent: true, opacity: 0.94 }));
   sea.rotation.x = -Math.PI / 2; sea.position.y = -0.9; scene.add(sea);
-  const foam = new THREE.Mesh(new THREE.RingGeometry(330, 344, 90),
-    new THREE.MeshBasicMaterial({ color: 0xffffff, transparent: true, opacity: 0.5 }));
-  foam.rotation.x = -Math.PI / 2; foam.position.y = -0.35; scene.add(foam);
+  // Foam ribbon hugging the organic shoreline, plus a fainter outer lace line.
+  const foam = new THREE.Group();
+  for (const [inner, outer, opacity] of [[1, 9, 0.5], [13, 19, 0.22]]) {
+    const steps = 160, verts = [], idx = [];
+    for (let i = 0; i <= steps; i++) {
+      const a = (i / steps) * Math.PI * 2, c = coastRadiusAt(a);
+      verts.push(Math.cos(a) * (c + inner), 0, Math.sin(a) * (c + inner),
+        Math.cos(a) * (c + outer), 0, Math.sin(a) * (c + outer));
+      if (i < steps) { const k = i * 2; idx.push(k, k + 1, k + 2, k + 1, k + 3, k + 2); }
+    }
+    const geo = new THREE.BufferGeometry();
+    geo.setAttribute('position', new THREE.Float32BufferAttribute(verts, 3));
+    geo.setIndex(idx);
+    foam.add(new THREE.Mesh(geo, new THREE.MeshBasicMaterial({
+      color: 0xffffff, transparent: true, opacity, depthWrite: false })));
+  }
+  for (const [spot, r] of [[LANDMARKS.ternCay, 74], [LANDMARKS.lighthouse, 52]]) {
+    const ring = new THREE.Mesh(new THREE.RingGeometry(r, r + 7, 44),
+      new THREE.MeshBasicMaterial({ color: 0xffffff, transparent: true, opacity: 0.4, depthWrite: false }));
+    ring.rotation.x = -Math.PI / 2; ring.position.set(spot.x, 0, spot.z); foam.add(ring);
+  }
+  foam.position.y = -0.35; scene.add(foam);
   return { sea, foam };
 }
 
@@ -155,7 +182,13 @@ function buildRoads(scene, rng) {
   const ring = new THREE.Mesh(new THREE.RingGeometry(RING_RADIUS - 13, RING_RADIUS + 13, 128), asphalt);
   ring.rotation.x = -Math.PI / 2; ring.position.y = 0.45; ring.receiveShadow = true; scene.add(ring);
 
-  const dashGeo = new THREE.BoxGeometry(1.1, 0.12, 5.2);
+  // Painted edge lines so the asphalt reads as a road, not a navy void.
+  for (const edgeR of [RING_RADIUS - 11.4, RING_RADIUS + 11.4]) {
+    const edge = new THREE.Mesh(new THREE.RingGeometry(edgeR - 0.55, edgeR + 0.55, 128),
+      new THREE.MeshBasicMaterial({ color: 0xf4ecd8 }));
+    edge.rotation.x = -Math.PI / 2; edge.position.y = 0.52; scene.add(edge);
+  }
+  const dashGeo = new THREE.BoxGeometry(1.5, 0.12, 6.4);
   const dashes = new THREE.InstancedMesh(dashGeo, new THREE.MeshBasicMaterial({ color: 0xffe9a8 }), 110);
   const m4 = new THREE.Matrix4(), q = new THREE.Quaternion(), e = new THREE.Euler(), s = new THREE.Vector3(1, 1, 1);
   for (let i = 0; i < 110; i++) {
@@ -165,6 +198,15 @@ function buildRoads(scene, rng) {
     dashes.setMatrixAt(i, m4);
   }
   scene.add(dashes);
+  // Zebra crossings where the harbor fork and market lane meet the coast road.
+  for (const crossAngle of [1.97, 0.62, 3.6]) {
+    for (let i = -2; i <= 2; i++) {
+      const a = crossAngle + i * 0.016;
+      const stripe = box(2.2, 0.14, 21, 0xf4ecd8,
+        Math.cos(a) * RING_RADIUS, 0.56, Math.sin(a) * RING_RADIUS, -a + Math.PI / 2);
+      stripe.castShadow = false; scene.add(stripe);
+    }
+  }
 
   // Spoke roads from the central plaza to every district, plus the plaza itself.
   const plaza = new THREE.Mesh(new THREE.CircleGeometry(38, 40), walkMat);
@@ -210,10 +252,14 @@ function buildBuildings(scene, rng) {
       const a = rng() * Math.PI * 2, r = 14 + Math.pow(rng(), 0.7) * 74;
       const x = d.x + Math.cos(a) * r, z = d.z + Math.sin(a) * r;
       if (!isOnLand(x, z)) continue;
+      if (Math.hypot(x - LANDMARKS.ferris.x, z - LANDMARKS.ferris.z) < 54) continue;  // wheel plaza
       if (Math.abs(Math.hypot(x, z) - RING_RADIUS) < 24) continue;   // keep the coast road clear
       if (DISTRICTS.some((o) => Math.hypot(x - o.x, z - o.z) < (o.id === 'market' ? 62 : 36))) continue;
       if (Math.hypot(x, z) > 262 && x < 60) continue;                // west/south shore stays beach
-      spots.push({ x, z, d, w: 9 + rng() * 12, h: 7 + rng() * (d.id === 'harbor' || d.id === 'market' ? 21 : 13), dep: 9 + rng() * 11, ry: Math.round(rng() * 3) * Math.PI / 2 + (rng() - 0.5) * 0.24 });
+      let bh = 7 + rng() * (d.id === 'harbor' || d.id === 'market' ? 21 : 13);
+      if (z > 135 && x < 70) bh = Math.min(bh, 8 + rng() * 6);       // low-rise harbor shorefront
+      if (Math.hypot(x - 248, z - 88) < 125) bh = Math.min(bh, 9 + rng() * 7);  // market stays stall-scale
+      spots.push({ x, z, d, w: 9 + rng() * 12, h: bh, dep: 9 + rng() * 11, ry: Math.round(rng() * 3) * Math.PI / 2 + (rng() - 0.5) * 0.24 });
     }
   }
   // Infill streets between districts so the island never reads empty.
@@ -221,9 +267,13 @@ function buildBuildings(scene, rng) {
     const a = rng() * Math.PI * 2, r = 55 + rng() * 165;
     const x = Math.cos(a) * r, z = Math.sin(a) * r;
     if (Math.abs(r - RING_RADIUS) < 26 || !isOnLand(x, z)) continue;
+    if (Math.hypot(x - LANDMARKS.ferris.x, z - LANDMARKS.ferris.z) < 54) continue;
     if (r > 262 && x < 60) continue;
     if (DISTRICTS.some((d) => Math.hypot(x - d.x, z - d.z) < (d.id === 'market' ? 60 : 34))) continue;
-    spots.push({ x, z, d: districtAt(x, z), w: 8 + rng() * 11, h: 7 + rng() * 16, dep: 8 + rng() * 11, ry: rng() * Math.PI });
+    let ih = 7 + rng() * 16;
+    if (z > 135 && x < 70) ih = Math.min(ih, 8 + rng() * 6);
+    if (Math.hypot(x - 248, z - 88) < 125) ih = Math.min(ih, 9 + rng() * 7);
+    spots.push({ x, z, d: districtAt(x, z), w: 8 + rng() * 11, h: ih, dep: 8 + rng() * 11, ry: rng() * Math.PI });
   }
   const bodies = new THREE.InstancedMesh(bodyGeo,
     new THREE.MeshLambertMaterial({ map: litTex }), spots.length);
@@ -255,6 +305,8 @@ function buildPalmsLampsAndClutter(scene, rng) {
     const a = rng() * Math.PI * 2;
     const r = rng() < 0.62 ? RING_RADIUS + (rng() < 0.5 ? -19 : 19) + (rng() - 0.5) * 6 : 290 + rng() * 38;
     const x = Math.cos(a) * r, z = Math.sin(a) * r;
+    if (a > 2.02 && a < 2.42 && r < 272) continue;      // lighthouse sightline from the harbor bend
+    if (Math.hypot(x - 248, z - 88) < 72) continue;     // market arch stays readable
     if (isOnLand(x, z)) palmSpots.push({ x, z, lean: (rng() - 0.5) * 0.22, s: 0.8 + rng() * 0.55 });
   }
   const trunks = new THREE.InstancedMesh(trunkGeo, new THREE.MeshLambertMaterial({ color: 0x8a6a4e }), palmSpots.length);
@@ -289,9 +341,11 @@ function buildPalmsLampsAndClutter(scene, rng) {
   const umbColors = [0xff5d5d, 0xffd166, 0x37b6e0, 0xff8fab, 0x7be0a3];
   const col = new THREE.Color();
   for (let i = 0; i < 44; i++) {
-    const a = 0.5 + rng() * 2.4, r = 296 + rng() * 26;
-    m4.compose(new THREE.Vector3(Math.cos(a) * r, 0.6, Math.sin(a) * r),
-      new THREE.Quaternion(), new THREE.Vector3(1, 1, 1));
+    const a = 0.5 + rng() * 2.4, r = 292 + rng() * 30;
+    const ux = Math.cos(a) * r, uz = Math.sin(a) * r;
+    const onSand = isOnLand(ux, uz) ? 1 : 0.001;   // coves bite: no umbrellas at sea
+    m4.compose(new THREE.Vector3(ux, 0.6, uz),
+      new THREE.Quaternion(), new THREE.Vector3(onSand, onSand, onSand));
     umbs.setMatrixAt(i, m4);
     umbs.setColorAt(i, col.setHex(umbColors[i % umbColors.length]));
   }
@@ -302,6 +356,20 @@ function buildPalmsLampsAndClutter(scene, rng) {
     if (Math.abs(Math.hypot(x, z) - RING_RADIUS) < 20 || !isOnLand(x, z)) continue;
     scene.add(box(2.4, 2.4, 2.4, [0xb08968, 0x8a6a4e, 0xc49a6c][i % 3], x, groundHeight(x, z) + 1.2, z, rng() * 3));
   }
+  // The coast-road fork signpost: Gullrock one way, harbor the other, crates waiting.
+  const fork = new THREE.Group();
+  fork.add(cyl(0.32, 0.4, 11, 0x6e4a3a, 0, 5.5, 0, 7));
+  const boardA = new THREE.Mesh(new THREE.BoxGeometry(13, 2.6, 0.5),
+    new THREE.MeshBasicMaterial({ map: signTexture('GULLROCK →', '#0d3a4a', '#ffd166') }));
+  boardA.position.set(-3.4, 9.6, 0); boardA.rotation.y = 0.5; fork.add(boardA);
+  const boardB = new THREE.Mesh(new THREE.BoxGeometry(13, 2.6, 0.5),
+    new THREE.MeshBasicMaterial({ map: signTexture('← HARBOR', '#3a2a0d', '#ffe9b0') }));
+  boardB.position.set(3.2, 6.9, 0); boardB.rotation.y = 0.5; fork.add(boardB);
+  fork.add(box(3, 3, 3, 0xb08968, 4.6, 1.5, 2.4, 0.4));
+  fork.add(box(2.4, 2.4, 2.4, 0xffd166, 4.4, 4.2, 2.4, 0.9));
+  fork.add(cyl(1.1, 1.1, 3, 0x37b6e0, -4.8, 1.5, 2.8, 10));
+  fork.position.set(-132, groundHeight(-132, 186), 186);
+  scene.add(fork);
 }
 
 function buildMarketStalls(scene, rng) {
@@ -343,10 +411,10 @@ function buildMarketStalls(scene, rng) {
     glow.position.set(d.x + ox, groundHeight(d.x, d.z) + 13, d.z + oz);
     scene.add(glow);
   }
-  const post = new THREE.Mesh(new THREE.BoxGeometry(40, 8, 1.2),
+  const post = new THREE.Mesh(new THREE.BoxGeometry(34, 7, 1.2),
     new THREE.MeshBasicMaterial({ map: signTexture('TIDEPOST OFFICE', '#0d3a4a', '#ffd166') }));
   const hd = DISTRICTS[0];
-  post.position.set(hd.x + 6, groundHeight(hd.x, hd.z) + 12, hd.z - 34); post.rotation.y = -0.35;
+  post.position.set(hd.x + 42, groundHeight(hd.x, hd.z) + 13, hd.z - 72); post.rotation.y = -0.2;
   scene.add(post);
 }
 
@@ -355,15 +423,15 @@ function buildLandmarks(scene, rng) {
   // Gullrock lighthouse: red-white bands, rotating beam.
   const lh = new THREE.Group(), lp = LANDMARKS.lighthouse;
   for (let i = 0; i < 6; i++)
-    lh.add(cyl(5.4 - i * 0.45, 5.9 - i * 0.45, 11.5, i % 2 ? 0xf4f0e6 : 0xd84a3a, 0, 5.75 + i * 11.5, 0, 14));
-  lh.add(cyl(4.6, 4.6, 3.8, 0x2c3e50, 0, 71, 0, 12));
-  const lampRoom = new THREE.Mesh(new THREE.SphereGeometry(2.9, 12, 10),
+    lh.add(cyl(5.4 - i * 0.45, 5.9 - i * 0.45, 13, i % 2 ? 0xf4f0e6 : 0xd84a3a, 0, 6.5 + i * 13, 0, 14));
+  lh.add(cyl(4.6, 4.6, 3.8, 0x2c3e50, 0, 80, 0, 12));
+  const lampRoom = new THREE.Mesh(new THREE.SphereGeometry(3.7, 12, 10),
     new THREE.MeshBasicMaterial({ color: 0xfff2b0 }));
-  lampRoom.position.y = 71; lh.add(lampRoom);
-  lh.add(cyl(0.4, 5.2, 6, 0x2c3e50, 0, 76, 0, 12));
-  const beam = new THREE.Mesh(new THREE.ConeGeometry(10, 120, 14, 1, true),
-    new THREE.MeshBasicMaterial({ color: 0xfff2b0, transparent: true, opacity: 0.15, depthWrite: false, side: THREE.DoubleSide }));
-  beam.rotation.z = Math.PI / 2 - 0.08; beam.position.set(58, 70, 0);
+  lampRoom.position.y = 80; lh.add(lampRoom);
+  lh.add(cyl(0.4, 5.2, 6, 0x2c3e50, 0, 85, 0, 12));
+  const beam = new THREE.Mesh(new THREE.ConeGeometry(11, 150, 14, 1, true),
+    new THREE.MeshBasicMaterial({ color: 0xfff2b0, transparent: true, opacity: 0.24, depthWrite: false, side: THREE.DoubleSide }));
+  beam.rotation.z = Math.PI / 2 - 0.08; beam.position.set(72, 79, 0);
   const beamPivot = new THREE.Group(); beamPivot.add(beam); beamPivot.position.y = 0; lh.add(beamPivot);
   lh.add(box(13, 7, 10, 0xf2e3c6, 11, 3.5, 5, 0.4));
   lh.position.set(lp.x, 3.4, lp.z); scene.add(lh);
@@ -388,6 +456,10 @@ function buildLandmarks(scene, rng) {
     bulb.position.set(Math.cos(a) * 37, Math.sin(a) * 37, -0.7); wheel.add(bulb);
   }
   wheel.position.y = 42; fw.add(wheel);
+  const pierDeck = new THREE.Mesh(new THREE.CircleGeometry(47, 36),
+    new THREE.MeshLambertMaterial({ color: 0xd8cdb4 }));
+  pierDeck.rotation.x = -Math.PI / 2; pierDeck.position.y = 0.32;
+  pierDeck.receiveShadow = true; fw.add(pierDeck);
   for (const sx of [-1, 1]) {
     const leg = cyl(1.1, 1.6, 46, 0xe8e2d2, sx * 12, 20, 2.1, 7);
     leg.rotation.z = sx * 0.3; fw.add(leg);
