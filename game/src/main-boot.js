@@ -63,8 +63,8 @@ const book = buildDeliveryBook();
 let saves = loadSaves();
 
 const courier = buildPerson(0x0d7a8c, 0x2c3e50, 0xc98a5f, 0xffd166);
-courier.scale.setScalar(1.7); scene.add(courier);
-const scooter = buildScooter(); scooter.scale.setScalar(1.95); scene.add(scooter);
+courier.scale.setScalar(1.8); scene.add(courier);
+const scooter = buildScooter(); scooter.scale.setScalar(2.06); scene.add(scooter);
 const boat = buildBoat(0x2a7a9e); boat.scale.setScalar(1.6); scene.add(boat);
 const player = { x: 60, z: 228, heading: -Math.PI / 2, speedKmh: 0, mode: 'scooter', walkPhase: 0, lean: 0 };
 const parkedScooter = { x: 52, z: 224, heading: -Math.PI / 2 };
@@ -361,7 +361,7 @@ function setScene(name) {
     state.hour = 19.22; state.taskIndex = 0; state.task = STORY_TASKS[0]; state.routeChoice = 2;
     player.mode = 'scooter'; player.x = -70; player.z = 226; player.heading = -1.95;
     player.speedKmh = 47; player.lean = 0.17;
-    Object.assign(cam, { dist: 18.5, height: 7.6, side: -8, yaw: -0.14, lookAhead: 27, lookY: 6, lookSide: 5 });
+    Object.assign(cam, { dist: 15.6, height: 8.1, side: -7.2, yaw: -0.13, lookAhead: 26, lookY: 6.9, lookSide: 4.6 });
     // Stage the living street near the camera: dense traffic both ways,
     // walkers ashore, so the cover frame reads as a busy coast road.
     const stagedCars = [[1.9, -6.5, 0.038], [2.02, 6.5, -0.045], [2.13, -6.5, 0.034],
@@ -414,6 +414,24 @@ function frame(now) {
   world.foam.position.y = world.sea.position.y + 0.55 + Math.sin(t * 1.4) * 0.12;
   world.causeway.position.y = 1.15 - tide.level * 1.55;
   world.volcanoSmoke.position.x = LANDMARKS.volcano.x + 30 + Math.sin(t * 0.12) * 16;
+  for (const cloud of world.clouds) {
+    cloud.position.x += cloud.userData.drift * (freezeClock ? 0 : dt);
+    if (cloud.position.x > 1500) cloud.position.x = -1500;
+  }
+  for (const gull of world.gulls) {
+    const u = gull.userData, a = u.phase + (freezeClock ? 0.6 : t * u.speed);
+    gull.position.set(u.cx + Math.cos(a) * u.radius,
+      u.cy + Math.sin(a * 2.3) * 4, u.cz + Math.sin(a) * u.radius);
+    gull.rotation.y = -a;
+    const flap = Math.sin((freezeClock ? 1.4 : t * 7) + u.phase * 5) * 0.55;
+    u.left.rotation.z = flap; u.right.rotation.z = -flap;
+  }
+  world.balloon.position.y = 238 + Math.sin(t * 0.22) * 9;
+  world.balloon.position.x = -330 + Math.sin(t * 0.05) * 46;
+  for (const boat of world.sailboats) {
+    boat.position.y = -0.6 + Math.sin(t * 0.9 + boat.userData.phase) * 0.55;
+    boat.rotation.z = Math.sin(t * 0.7 + boat.userData.phase) * 0.05;
+  }
   placeActors(t);
   applySky(state.hour);
   updateCamera(dt);
