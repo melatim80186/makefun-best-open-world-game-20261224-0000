@@ -149,6 +149,13 @@ export function drawFullMap(state, player, book, saves) {
   g.fillStyle = '#69b85c';
   g.beginPath(); g.arc(px(LANDMARKS.ternCay.x), pz(LANDMARKS.ternCay.z), 54 * scale, 0, 7); g.fill();
   g.beginPath(); g.arc(px(LANDMARKS.lighthouse.x), pz(LANDMARKS.lighthouse.z), 36 * scale, 0, 7); g.fill();
+  // District tint washes so the chart reads as six coloured neighbourhoods
+  // with landmarks, not one flat green island.
+  for (const d of DISTRICTS) {
+    g.globalAlpha = 0.34; g.fillStyle = d.color;
+    g.beginPath(); g.arc(px(d.x), pz(d.z), 118 * scale, 0, 7); g.fill();
+    g.globalAlpha = 1;
+  }
   g.strokeStyle = '#3c4654'; g.lineWidth = 13;
   g.beginPath(); g.arc(px(0), pz(0), RING_RADIUS * scale, 0, 7); g.stroke();
   g.lineWidth = 7;
@@ -166,8 +173,12 @@ export function drawFullMap(state, player, book, saves) {
   for (const d of DISTRICTS) {
     g.fillStyle = d.color; g.beginPath(); g.arc(px(d.x), pz(d.z), 11, 0, 7); g.fill();
     g.strokeStyle = '#fff'; g.lineWidth = 2.5; g.stroke();
-    g.fillStyle = '#0b2233'; g.font = '900 16px Arial'; g.textAlign = 'center';
-    g.fillText(d.name.toUpperCase(), px(d.x), pz(d.z) - 17);
+    g.font = '900 16px Arial'; g.textAlign = 'center';
+    const labelW = g.measureText(d.name.toUpperCase()).width + 18;
+    g.fillStyle = 'rgba(8,22,36,.88)';
+    g.beginPath(); g.roundRect(px(d.x) - labelW / 2, pz(d.z) - 36, labelW, 24, 12); g.fill();
+    g.fillStyle = '#ffffff';
+    g.fillText(d.name.toUpperCase(), px(d.x), pz(d.z) - 19);
     g.fillStyle = 'rgba(255,255,255,.92)'; g.font = '700 12.5px Arial';
     g.fillText(`rep ${state.rep[d.id]}%`, px(d.x), pz(d.z) + 27);
   }

@@ -28,6 +28,11 @@ coast road, or by work-boat between the islets. Deliver parcels, passengers,
 photographs and beacon repairs; earn money, raise district standing, and watch
 the world clock: golden hour, night market, and the tide coming for the road.
 
+The coast ring is dressed like a working harbor street — crates, barrels,
+beach umbrellas, bollards and striped awnings line the road, market stalls
+carry pitched roofs and hanging lanterns, and the island chart tints each
+district in its own colour with pill labels you can read at a glance.
+
 Scene presets used for the screenshots are part of the game:
 `game/index.html?scene=cover`, `?scene=market`, `?scene=map`, `?scene=tide`.
 

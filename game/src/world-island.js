@@ -381,9 +381,21 @@ function buildMarketStalls(scene, rng) {
   for (let row = 0; row < 4; row++) for (let i = 0; i < 7; i++) {
     const x = d.x - 42 + i * 14 + (row % 2) * 5, z = d.z - 30 + row * 19;
     const y = groundHeight(x, z);
-    scene.add(box(9, 3.4, 6, 0x6e4a3a, x, y + 1.7, z, 0.12 * ((i % 3) - 1)));
-    const awn = box(10.4, 0.35, 7.6, awningColors[(row * 7 + i) % awningColors.length], x, y + 5.4, z, 0.12 * ((i % 3) - 1));
-    awn.rotation.x = 0.18; scene.add(awn);
+    scene.add(box(9, 3.4, 6, 0x8a5a44, x, y + 1.7, z, 0.12 * ((i % 3) - 1)));
+    // Pitched twin-slab roof with a ridge beam: stalls read as little houses,
+    // not flat coloured tables, from the chase camera.
+    const roofTint = awningColors[(row * 7 + i) % awningColors.length];
+    for (const slopeSide of [-1, 1]) {
+      const slab = box(10.8, 0.32, 4.6, roofTint, x, y + 6.1, z + slopeSide * 1.85, 0.12 * ((i % 3) - 1));
+      slab.rotation.x = slopeSide * 0.52; scene.add(slab);
+    }
+    scene.add(box(11, 0.5, 0.7, 0xfff2d8, x, y + 7.25, z, 0.12 * ((i % 3) - 1)));
+    for (const postSide of [-4.4, 4.4]) {
+      scene.add(cyl(0.22, 0.22, 5.6, 0x5a4632, x + postSide, y + 2.8, z + 3.1, 6));
+      const lantern = new THREE.Mesh(new THREE.SphereGeometry(0.85, 10, 8),
+        new THREE.MeshBasicMaterial({ color: awningColors[(i + row + (postSide > 0 ? 3 : 0)) % 6] }));
+      lantern.position.set(x + postSide, y + 5.1, z + 3.4); scene.add(lantern);
+    }
     for (let k = 0; k < 5; k++) scene.add(box(1.3, 1.3, 1.3, awningColors[(i + k) % 6], x - 3 + k * 1.6, y + 4.1, z + (rng() - 0.5) * 3, rng()));
     for (let k = 0; k < 9 && bi < 260; k++) {
       const t = k / 8;
@@ -535,12 +547,51 @@ function buildLandmarks(scene, rng) {
   return refs;
 }
 
+// Street-edge dressing along the coast ring: crates, barrels, beach
+// umbrellas, bollards and striped awnings so the road reads lived-in
+// from the chase camera instead of empty asphalt between buildings.
+function buildStreetProps(scene, rng) {
+  const propTints = [0xff6b4a, 0x37b6e0, 0xffd166, 0x37e0a0, 0xff8fab, 0xf2f0e6];
+  for (let i = 0; i < 90; i++) {
+    const a = (i / 90) * Math.PI * 2 + rng() * 0.04;
+    const side = i % 2 === 0 ? 1 : -1;
+    const r = RING_RADIUS + side * (15 + rng() * 7);
+    const x = Math.cos(a) * r, z = Math.sin(a) * r;
+    if (!isOnLand(x, z)) continue;
+    const y = groundHeight(x, z), tint = propTints[i % propTints.length];
+    const kind = i % 5;
+    if (kind === 0) {
+      scene.add(box(2.6, 2.6, 2.6, 0xb08968, x, y + 1.3, z, rng() * 3));
+      scene.add(box(1.9, 1.9, 1.9, tint, x + 0.4, y + 3.5, z - 0.3, rng() * 3));
+    } else if (kind === 1) {
+      scene.add(cyl(1.05, 1.05, 2.7, tint, x, y + 1.35, z, 10));
+      scene.add(cyl(1.1, 1.1, 0.35, 0xfff2d8, x, y + 2.8, z, 10));
+    } else if (kind === 2) {
+      scene.add(cyl(0.16, 0.16, 6.4, 0x8a6a4e, x, y + 3.2, z, 6));
+      const canopy = cyl(0.3, 4.6, 1.7, tint, x, y + 6.9, z, 9);
+      scene.add(canopy);
+    } else if (kind === 3) {
+      for (let b = 0; b < 3; b++) {
+        const ba = a + b * 0.022;
+        scene.add(cyl(0.42, 0.42, 1.7, 0x2c3e50,
+          Math.cos(ba) * (RING_RADIUS + side * 12.5), y + 0.85,
+          Math.sin(ba) * (RING_RADIUS + side * 12.5), 8));
+      }
+    } else {
+      scene.add(box(5.6, 2.9, 3.4, 0x8a5a44, x, y + 1.45, z, -a));
+      const awning = box(6.4, 0.3, 4.4, tint, x, y + 3.6, z, -a);
+      awning.rotation.x = 0.24; scene.add(awning);
+    }
+  }
+}
+
 export function buildIsland(scene) {
   const rng = seededRandom(20261224);
   const seaRefs = buildTerrainAndSea(scene, rng);
   const roadRefs = buildRoads(scene, rng);
   const buildingCount = buildBuildings(scene, rng);
   buildPalmsLampsAndClutter(scene, rng);
+  buildStreetProps(scene, rng);
   buildMarketStalls(scene, rng);
   const landmarkRefs = buildLandmarks(scene, rng);
   return { ...seaRefs, ...roadRefs, ...landmarkRefs, buildingCount };

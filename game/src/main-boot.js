@@ -14,6 +14,9 @@ const renderer = new THREE.WebGLRenderer({ canvas, antialias: true });
 renderer.setPixelRatio(Math.min(devicePixelRatio, 2));
 renderer.shadowMap.enabled = true;
 renderer.shadowMap.type = THREE.PCFShadowMap;
+renderer.toneMapping = THREE.ACESFilmicToneMapping;
+renderer.toneMappingExposure = 1.28;
+renderer.outputColorSpace = THREE.SRGBColorSpace;
 const scene = new THREE.Scene();
 scene.fog = new THREE.Fog(0xf2b183, 430, 1950);
 const camera = new THREE.PerspectiveCamera(58, innerWidth / innerHeight, 0.5, 3200);
@@ -236,8 +239,8 @@ const SKY_KEYS = [
   { h: 7, sky: 0xffc98f, fog: 0xf6c99b, sun: 0xffc27a, sunI: 2.1, hemiI: 0.9, stars: 0 },
   { h: 12, sky: 0x7ec8f2, fog: 0xbfe3f2, sun: 0xfff2d8, sunI: 2.7, hemiI: 1.05, stars: 0 },
   { h: 17.5, sky: 0x7ec0e8, fog: 0xd8e4d8, sun: 0xffe2ae, sunI: 2.4, hemiI: 0.98, stars: 0 },
-  { h: 18.8, sky: 0x6f96d8, fog: 0xf2b183, sun: 0xffab5e, sunI: 2.4, hemiI: 0.9, stars: 0 },
-  { h: 20, sky: 0x55497e, fog: 0xa06a72, sun: 0xff9a7a, sunI: 1.15, hemiI: 0.66, stars: 0.35 },
+  { h: 18.8, sky: 0x4fb2e8, fog: 0xf8cf9a, sun: 0xffc27a, sunI: 3.3, hemiI: 0.78, stars: 0 },
+  { h: 20, sky: 0x3f7fc4, fog: 0xf0b183, sun: 0xffab5e, sunI: 2.2, hemiI: 0.7, stars: 0.12 },
   { h: 21.5, sky: 0x1a2447, fog: 0x24365c, sun: 0x8fb4e0, sunI: 0.5, hemiI: 0.66, stars: 1 },
   { h: 24, sky: 0x0a1830, fog: 0x12263e, sun: 0x8fb4e0, sunI: 0.25, hemiI: 0.42, stars: 1 },
 ];
@@ -336,7 +339,7 @@ function setScene(name) {
     state.hour = 21.4; state.taskIndex = 1; state.task = STORY_TASKS[1]; state.routeChoice = 1;
     player.mode = 'foot'; player.x = 232; player.z = 130; player.heading = 2.9; player.speedKmh = 5;
     player.lean = 0;
-    Object.assign(cam, { dist: 22, height: 11.5, side: -9, yaw: -0.15, lookAhead: 28, lookY: 7, lookSide: -2 });
+    Object.assign(cam, { dist: 17, height: 9, side: -6.5, yaw: -0.15, lookAhead: 25, lookY: 6.5, lookSide: -2 });
     parkedScooter.x = 214; parkedScooter.z = 152; parkedScooter.heading = 2.4;
     setDialog('Nia of the Nets', 'Stall 9 · Lantern Market',
       'Forty lanterns and the drums start in ten minutes. You are a saint with a post bag.');
@@ -345,7 +348,7 @@ function setScene(name) {
     state.hour = 19.85; state.taskIndex = 2; state.task = STORY_TASKS[2]; state.routeChoice = 3;
     player.mode = 'boat'; player.x = -452; player.z = 64; player.heading = 2.2; player.speedKmh = 19;
     player.lean = 0;
-    Object.assign(cam, { dist: 32, height: 12.5, side: -14, yaw: -0.12, lookAhead: 34, lookY: 7, lookSide: 2 });
+    Object.assign(cam, { dist: 23, height: 10, side: -9, yaw: -0.12, lookAhead: 30, lookY: 6.5, lookSide: 2 });
     setDialog('Captain Rook', 'Harbor radio · channel 6',
       'Causeway\'s awash, courier. Boat beats the coast road tonight — if you\'ve fuel.');
     document.getElementById('parcelLine').innerHTML = 'Mail sack: <b style="color:#37e0a0">dry</b> · spray rising';
@@ -358,13 +361,17 @@ function setScene(name) {
     state.hour = 19.22; state.taskIndex = 0; state.task = STORY_TASKS[0]; state.routeChoice = 2;
     player.mode = 'scooter'; player.x = -70; player.z = 226; player.heading = -1.95;
     player.speedKmh = 47; player.lean = 0.17;
-    Object.assign(cam, { dist: 26, height: 9, side: -13, yaw: -0.14, lookAhead: 30, lookY: 6.5, lookSide: 7 });
-    // Stage the living street near the camera: traffic both ways, walkers ashore.
-    const stagedCars = [[1.99, -6.5, 0.038], [2.15, 6.5, -0.045], [2.34, -6.5, 0.034], [2.54, 6.5, -0.04]];
+    Object.assign(cam, { dist: 18.5, height: 7.6, side: -8, yaw: -0.14, lookAhead: 27, lookY: 6, lookSide: 5 });
+    // Stage the living street near the camera: dense traffic both ways,
+    // walkers ashore, so the cover frame reads as a busy coast road.
+    const stagedCars = [[1.9, -6.5, 0.038], [2.02, 6.5, -0.045], [2.13, -6.5, 0.034],
+      [2.24, 6.5, -0.04], [2.36, -6.5, 0.037], [2.47, 6.5, -0.043], [2.6, -6.5, 0.033],
+      [2.74, 6.5, -0.041], [1.79, 6.5, -0.046], [2.88, -6.5, 0.036]];
     stagedCars.forEach(([angle, lane, speed], i) => {
       Object.assign(crowd.cars[i], { angle, lane, speed });
     });
-    const stagedWalkers = [[2.02, 1], [2.2, 1], [2.38, -1], [2.55, 1], [2.68, -1]];
+    const stagedWalkers = [[1.94, 1], [2.04, -1], [2.14, 1], [2.24, 1], [2.34, -1],
+      [2.44, 1], [2.54, -1], [2.64, 1], [2.76, 1], [2.86, -1], [1.84, -1], [2.98, 1]];
     stagedWalkers.forEach(([angle, dir], i) => {
       Object.assign(crowd.walkers[i], { angle, dir, ring: true });
     });
