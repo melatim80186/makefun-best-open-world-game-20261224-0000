@@ -82,7 +82,7 @@ export function windowTexture(rng, litRatio) {
     g.fillStyle = '#ffffff'; g.fillRect(0, 0, w, h);
     for (let y = 10; y < h - 14; y += 21) for (let x = 9; x < w - 13; x += 20) {
       const lit = rng() < litRatio;
-      g.fillStyle = lit ? '#ffd98a' : '#33506b';
+      g.fillStyle = lit ? '#ffe9b0' : '#2c4a66';
       g.fillRect(x, y, 12, 14);
       g.fillStyle = 'rgba(255,255,255,.55)'; g.fillRect(x, y, 12, 3);
     }
@@ -147,7 +147,7 @@ function buildTerrainAndSea(scene, rng) {
     green.rotation.x = -Math.PI / 2; green.position.set(spot.x, 1.6, spot.z); scene.add(green);
   }
   const sea = new THREE.Mesh(new THREE.PlaneGeometry(2600, 2600),
-    new THREE.MeshPhongMaterial({ color: 0x1a7f9e, shininess: 190, specular: 0xcfeeff, transparent: true, opacity: 0.94 }));
+    new THREE.MeshPhongMaterial({ color: 0x0f93b8, shininess: 220, specular: 0xe8fbff, transparent: true, opacity: 0.95 }));
   sea.rotation.x = -Math.PI / 2; sea.position.y = -0.9; scene.add(sea);
   // Foam ribbon hugging the organic shoreline, plus a fainter outer lace line.
   const foam = new THREE.Group();
@@ -243,7 +243,7 @@ function buildRoads(scene, rng) {
 }
 
 function buildBuildings(scene, rng) {
-  const litTex = windowTexture(rng, 0.45);
+  const litTex = windowTexture(rng, 0.66);
   const bodyGeo = new THREE.BoxGeometry(1, 1, 1); bodyGeo.translate(0, 0.5, 0);
   const spots = [];
   for (const d of DISTRICTS) {
@@ -375,7 +375,7 @@ function buildPalmsLampsAndClutter(scene, rng) {
 function buildMarketStalls(scene, rng) {
   const d = DISTRICTS[1];
   const awningColors = [0xff5d8f, 0xffd166, 0x37e0a0, 0x4ac8e0, 0xff8a4a, 0xb88aff];
-  const bulbGeo = new THREE.SphereGeometry(0.34, 6, 6);
+  const bulbGeo = new THREE.SphereGeometry(0.55, 6, 6);
   const bulbs = new THREE.InstancedMesh(bulbGeo, new THREE.MeshBasicMaterial({ color: 0xffe2a8 }), 260);
   const m4 = new THREE.Matrix4(); let bi = 0;
   for (let row = 0; row < 4; row++) for (let i = 0; i < 7; i++) {
@@ -392,7 +392,7 @@ function buildMarketStalls(scene, rng) {
     scene.add(box(11, 0.5, 0.7, 0xfff2d8, x, y + 7.25, z, 0.12 * ((i % 3) - 1)));
     for (const postSide of [-4.4, 4.4]) {
       scene.add(cyl(0.22, 0.22, 5.6, 0x5a4632, x + postSide, y + 2.8, z + 3.1, 6));
-      const lantern = new THREE.Mesh(new THREE.SphereGeometry(0.85, 10, 8),
+      const lantern = new THREE.Mesh(new THREE.SphereGeometry(1.25, 10, 8),
         new THREE.MeshBasicMaterial({ color: awningColors[(i + row + (postSide > 0 ? 3 : 0)) % 6] }));
       lantern.position.set(x + postSide, y + 5.1, z + 3.4); scene.add(lantern);
     }
@@ -412,14 +412,14 @@ function buildMarketStalls(scene, rng) {
   const neonBoards = [['NOODLES', '#3a0d2e', '#ffd166', -34, -6], ['LANTERNS', '#0d2e3a', '#7be0ff', 30, 12],
     ['POST · 24H', '#2e1a0d', '#ffb35c', -40, 2], ['TEA HOUSE', '#123a24', '#9dffc8', 34, -24]];
   for (const [text, bg, fg, ox, oz] of neonBoards) {
-    const board = new THREE.Mesh(new THREE.BoxGeometry(19, 4.8, 0.8),
+    const board = new THREE.Mesh(new THREE.BoxGeometry(23, 5.8, 0.8),
       new THREE.MeshBasicMaterial({ map: signTexture(text, bg, fg) }));
     board.position.set(d.x + ox, groundHeight(d.x + ox, d.z + oz) + 9.5, d.z + oz);
     board.rotation.y = ox < 0 ? 0.5 : -0.5;
     scene.add(board);
   }
   for (const [ox, oz, color] of [[-20, 0, 0xff8fab], [18, 16, 0xffd166], [0, -30, 0x7be0ff]]) {
-    const glow = new THREE.PointLight(color, 900, 95, 1.9);
+    const glow = new THREE.PointLight(color, 1600, 120, 1.8);
     glow.position.set(d.x + ox, groundHeight(d.x, d.z) + 13, d.z + oz);
     scene.add(glow);
   }
@@ -463,8 +463,8 @@ function buildLandmarks(scene, rng) {
     spoke.rotation.z = a - Math.PI / 2; wheel.add(spoke);
     const cabin = box(5.4, 4.9, 4.9, cabinColors[i % 6], Math.cos(a) * 37, Math.sin(a) * 37 - 3, 2.1);
     wheel.add(cabin);
-    const bulb = new THREE.Mesh(new THREE.SphereGeometry(0.9, 7, 7),
-      new THREE.MeshBasicMaterial({ color: 0xffe2a8 }));
+    const bulb = new THREE.Mesh(new THREE.SphereGeometry(1.35, 7, 7),
+      new THREE.MeshBasicMaterial({ color: 0xffe9b0 }));
     bulb.position.set(Math.cos(a) * 37, Math.sin(a) * 37, -0.7); wheel.add(bulb);
   }
   wheel.position.y = 42; fw.add(wheel);
@@ -585,155 +585,83 @@ function buildStreetProps(scene, rng) {
   }
 }
 
-// Sky life and readable signage: puffy low-poly clouds, circling gull flocks,
-// a striped balloon, sailboats on the swell, festival bunting over the coast
-// road, food carts at the harbor bend, and a gantry sign a rider can read at
-// speed. The cover frame must prove a lived-in open world in one glance —
-// empty sky and empty asphalt read as an empty game.
-function buildSkyLifeAndSignage(scene, rng) {
-  const refs = { clouds: [], gulls: [], sailboats: [] };
-  const cloudTints = [0xffffff, 0xfff6e8, 0xffe4d6, 0xfdf2ff];
-  for (let i = 0; i < 30; i++) {
-    const cloud = new THREE.Group();
-    const tint = cloudTints[i % cloudTints.length];
-    const puffs = 4 + Math.floor(rng() * 4);
-    for (let p = 0; p < puffs; p++) {
-      const r = 16 + rng() * 26;
-      const puff = new THREE.Mesh(new THREE.SphereGeometry(r, 10, 8),
-        new THREE.MeshBasicMaterial({ color: tint, transparent: true, opacity: 0.88 }));
-      puff.position.set(p * r * 0.95 - puffs * r * 0.42, rng() * 7, rng() * 16 - 8);
-      puff.scale.y = 0.52;
-      cloud.add(puff);
-    }
-    const a = rng() * Math.PI * 2, dist = 700 + rng() * 800;
-    cloud.position.set(Math.cos(a) * dist, 270 + rng() * 190, Math.sin(a) * dist);
-    cloud.userData.drift = 1.1 + rng() * 1.6;
-    scene.add(cloud);
-    refs.clouds.push(cloud);
-  }
-  // Three gull flocks wheeling over the harbor, market and causeway.
-  const flockCenters = [[-210, 118, 190], [190, 132, 130], [-330, 104, -20]];
-  for (const [cx, cy, cz] of flockCenters) {
-    for (let i = 0; i < 9; i++) {
-      const gull = new THREE.Group();
-      const wingGeo = new THREE.BoxGeometry(5.6, 0.22, 1.5);
-      const wingMat = new THREE.MeshBasicMaterial({ color: 0x2c3e50 });
-      const left = new THREE.Mesh(wingGeo, wingMat); left.position.x = -2.7;
-      const right = new THREE.Mesh(wingGeo, wingMat); right.position.x = 2.7;
-      const body = new THREE.Mesh(new THREE.SphereGeometry(0.85, 8, 6),
-        new THREE.MeshBasicMaterial({ color: 0xffffff }));
-      body.scale.set(1, 0.8, 2.1);
-      gull.add(left, right, body);
-      gull.userData = { cx, cy, cz, radius: 34 + i * 7, phase: i * 0.83,
-        speed: 0.16 + (i % 4) * 0.02, left, right };
-      scene.add(gull);
-      refs.gulls.push(gull);
-    }
-  }
-  // Striped sightseeing balloon drifting over the terraces.
-  const balloon = new THREE.Group();
-  const envelope = new THREE.Mesh(new THREE.SphereGeometry(21, 18, 14),
-    new THREE.MeshLambertMaterial({ map: canvasTexture(256, 128, (g, w, h) => {
-      const stripes = ['#ff6b4a', '#ffd166', '#37b6e0', '#fff2d8'];
-      for (let s = 0; s < 12; s++) { g.fillStyle = stripes[s % 4]; g.fillRect(s * w / 12, 0, w / 12, h); }
-    }) }));
-  envelope.scale.y = 1.14;
-  const basket = box(6.5, 5, 6.5, 0x8a5a44, 0, -28, 0);
-  balloon.add(envelope, basket);
-  balloon.position.set(-330, 238, -150);
-  scene.add(balloon);
-  refs.balloon = balloon;
-  // Sailboats working the swell outside the ring road.
-  for (let i = 0; i < 10; i++) {
+// Golden-hour harbor life that stays at the frame edges: white sails on the
+// west water, a lighthouse glow you can steer by, thin high cloud streaks,
+// and low pier lamps. Nothing here crosses the middle of the chase view —
+// the wheel, the road and the courier keep the centre to themselves.
+function buildGoldenHourHarborLife(scene, rng) {
+  const sailboats = [];
+  const sailShape = new THREE.Shape();
+  sailShape.moveTo(0, 0); sailShape.lineTo(0, 17); sailShape.lineTo(8.5, 1.2); sailShape.closePath();
+  const sailGeo = new THREE.ShapeGeometry(sailShape);
+  const hullTints = [0xd84a3a, 0x2a7a9e, 0xe08e3a, 0x3a9e7a, 0xf2f0e6, 0x7a4a9e];
+  const anchorages = [[-362, 84, 0.7], [-414, 152, 1.1], [-392, 228, 0.4], [-486, 196, 0.9],
+    [-356, -168, 1.4], [-452, -96, 0.8], [428, 262, 2.2], [486, 118, 1.8], [-318, 392, 0.2]];
+  anchorages.forEach(([x, z, heading], i) => {
     const boat = new THREE.Group();
-    const hull = box(13, 2.6, 4.2, [0xff6b4a, 0x37b6e0, 0xffd166, 0xf2f0e6][i % 4], 0, 0, 0);
-    const mast = cyl(0.22, 0.22, 17, 0x8a6a4e, 0, 9, 0, 6);
-    const sailShape = new THREE.Shape();
-    sailShape.moveTo(0, 0); sailShape.lineTo(0, 15); sailShape.lineTo(8.5, 1); sailShape.closePath();
-    const sail = new THREE.Mesh(new THREE.ShapeGeometry(sailShape),
-      new THREE.MeshBasicMaterial({ color: 0xffffff, side: THREE.DoubleSide }));
-    sail.position.set(0.4, 2.4, 0);
-    const jib = sail.clone(); jib.scale.x = -0.62; jib.position.x = -0.4;
-    boat.add(hull, mast, sail, jib);
-    const a = (i / 10) * Math.PI * 2 + rng() * 0.4, dist = 430 + rng() * 300;
-    boat.position.set(Math.cos(a) * dist, -0.6, Math.sin(a) * dist);
-    boat.rotation.y = rng() * Math.PI * 2;
+    const hull = box(13, 2.6, 4.4, hullTints[i % hullTints.length], 0, 0.6, 0);
+    boat.add(hull);
+    boat.add(cyl(0.22, 0.3, 18, 0x6e4a32, -1, 9.4, 0, 6));
+    const mainsail = new THREE.Mesh(sailGeo, new THREE.MeshBasicMaterial({
+      color: i % 3 === 0 ? 0xfff6de : 0xffffff, side: THREE.DoubleSide }));
+    mainsail.position.set(-0.8, 2.2, 0); boat.add(mainsail);
+    const jib = new THREE.Mesh(sailGeo, new THREE.MeshBasicMaterial({
+      color: hullTints[(i + 2) % hullTints.length], side: THREE.DoubleSide }));
+    jib.scale.set(-0.62, 0.72, 1); jib.position.set(-1.2, 2.2, 0); boat.add(jib);
+    boat.position.set(x, -0.5, z); boat.rotation.y = heading;
+    boat.scale.setScalar(1.3 + (i % 3) * 0.22);
     boat.userData.phase = rng() * 6.28;
-    scene.add(boat);
-    refs.sailboats.push(boat);
-  }
-  // Gantry sign over the coast road at the harbor bend, facing oncoming riders.
-  const gantryAngle = 2.16;
-  const gx = Math.cos(gantryAngle) * RING_RADIUS, gz = Math.sin(gantryAngle) * RING_RADIUS;
-  const gy = groundHeight(gx, gz);
-  const gantry = new THREE.Group();
-  gantry.position.set(gx, gy, gz);
-  gantry.rotation.y = -gantryAngle;
-  for (const sideSign of [-1, 1]) {
-    const post = cyl(0.55, 0.7, 18.5, 0x2c3e50, sideSign * 17.5, 9.25, 0, 8);
-    gantry.add(post);
-  }
-  const board = new THREE.Mesh(new THREE.BoxGeometry(38, 8.8, 0.7),
-    new THREE.MeshLambertMaterial({ map: canvasTexture(1024, 236, (g, w, h) => {
-      g.fillStyle = '#123a4d'; g.fillRect(0, 0, w, h);
-      g.strokeStyle = '#ffd166'; g.lineWidth = 10; g.strokeRect(12, 12, w - 24, h - 24);
-      g.textAlign = 'center';
-      g.fillStyle = '#ffd166'; g.font = '900 84px Arial';
-      g.fillText('HARBOR STEPS', w / 2, 102);
-      g.fillStyle = '#ffffff'; g.font = '900 62px Arial';
-      g.fillText('GULLROCK LIGHT 12 MIN →', w / 2, 192);
-    }) }));
-  board.position.y = 16.6;
-  gantry.add(board);
-  scene.add(gantry);
-  // Festival bunting strung across the road either side of the gantry.
-  const flagTints = [0xff6b4a, 0xffd166, 0x37b6e0, 0x37e0a0, 0xff8fab];
-  for (const rowAngle of [2.03, 2.56]) {
-    const rx = Math.cos(rowAngle) * RING_RADIUS, rz = Math.sin(rowAngle) * RING_RADIUS;
-    const ry = groundHeight(rx, rz);
-    const row = new THREE.Group();
-    row.position.set(rx, ry, rz);
-    row.rotation.y = -rowAngle;
-    for (const sideSign of [-1, 1])
-      row.add(cyl(0.3, 0.4, 14.5, 0x8a6a4e, sideSign * 15, 7.25, 0, 7));
-    for (let f = 0; f < 17; f++) {
-      const fx = -14 + f * 1.75;
-      const sag = Math.cos((fx / 15) * Math.PI / 2) * 2.6;
-      const flagShape = new THREE.Shape();
-      flagShape.moveTo(-0.7, 0); flagShape.lineTo(0.7, 0); flagShape.lineTo(0, -1.8);
-      flagShape.closePath();
-      const flag = new THREE.Mesh(new THREE.ShapeGeometry(flagShape),
-        new THREE.MeshBasicMaterial({ color: flagTints[f % 5], side: THREE.DoubleSide }));
-      flag.position.set(fx, 14.2 - sag, 0);
-      row.add(flag);
-    }
-    scene.add(row);
-  }
-  // Food carts and crate stacks crowding the harbor bend foreground.
-  const cartSpots = [[1.8, 19], [1.86, -19], [1.99, 20], [2.14, -19], [2.27, 19]];
-  cartSpots.forEach(([angle, side], i) => {
-    const r = RING_RADIUS + side;
-    const x = Math.cos(angle) * r, z = Math.sin(angle) * r;
-    const y = groundHeight(x, z);
-    const tint = flagTints[i % 5];
-    const cart = new THREE.Group();
-    cart.position.set(x, y, z);
-    cart.rotation.y = -angle + (side > 0 ? Math.PI : 0);
-    cart.add(box(6.4, 3.1, 3.6, 0xf2e3c6, 0, 2.3, 0));
-    cart.add(box(6.9, 0.35, 4.1, tint, 0, 4.05, 0));
-    const canopy = cyl(0.3, 5.4, 2, tint, 0, 7.6, 0, 9);
-    cart.add(canopy);
-    cart.add(cyl(0.18, 0.18, 4.4, 0x8a6a4e, 0, 5.6, 0, 6));
-    for (const wx of [-2.3, 2.3]) {
-      const wheel = cyl(0.95, 0.95, 0.4, 0x2c3e50, wx, 0.95, 1.95, 10);
-      wheel.rotation.x = Math.PI / 2;
-      cart.add(wheel);
-    }
-    cart.add(box(1.8, 1.8, 1.8, 0xb08968, 4.4, 0.9, 0.6, 0.4));
-    cart.add(box(1.4, 1.4, 1.4, tint, 4.3, 2.5, 0.5, 0.9));
-    scene.add(cart);
+    scene.add(boat); sailboats.push(boat);
   });
-  return refs;
+  // A warm halo on the lighthouse lamp so the destination reads at distance.
+  const halo = new THREE.Mesh(new THREE.SphereGeometry(9.5, 14, 10),
+    new THREE.MeshBasicMaterial({ color: 0xffedb5, transparent: true, opacity: 0.32, depthWrite: false }));
+  halo.position.set(LANDMARKS.lighthouse.x, 83.4, LANDMARKS.lighthouse.z);
+  scene.add(halo);
+  // Thin cloud streaks high over the west water: sky texture, not cartoon blobs.
+  const clouds = [];
+  for (let i = 0; i < 9; i++) {
+    const streak = new THREE.Mesh(new THREE.SphereGeometry(1, 14, 8),
+      new THREE.MeshBasicMaterial({ color: 0xeaf4ff, transparent: true, opacity: 0.13, depthWrite: false }));
+    const cx = -760 + rng() * 1150, cz = -620 + rng() * 760;
+    streak.position.set(cx, 390 + rng() * 150, cz);
+    streak.scale.set(170 + rng() * 200, 8 + rng() * 7, 36 + rng() * 34);
+    streak.userData.drift = 1.6 + rng() * 2.4;
+    scene.add(streak); clouds.push(streak);
+  }
+  // Low pier lamps marching out beside the wheel plaza, plus flower planters
+  // on the harbor sidewalk: foreground colour that never rises into the view.
+  for (let i = 0; i < 7; i++) {
+    const px = -238 - i * 15, pz = 178 + i * 7;
+    scene.add(cyl(0.2, 0.26, 6.2, 0x2c3e50, px, 3.1, pz, 6));
+    const lampBall = new THREE.Mesh(new THREE.SphereGeometry(0.95, 9, 8),
+      new THREE.MeshBasicMaterial({ color: 0xffe2a8 }));
+    lampBall.position.set(px, 6.6, pz); scene.add(lampBall);
+  }
+  const planterTints = [0xff5d8f, 0xffd166, 0xff6b4a, 0xb88aff, 0x37e0a0];
+  for (let i = 0; i < 26; i++) {
+    const a = 1.72 + i * 0.052, r = RING_RADIUS + 17.5;
+    const x = Math.cos(a) * r, z = Math.sin(a) * r;
+    if (!isOnLand(x, z)) continue;
+    scene.add(box(3.4, 1.5, 1.8, 0x9a5a44, x, groundHeight(x, z) + 0.75, z, -a));
+    for (let f = 0; f < 4; f++) {
+      const bloom = new THREE.Mesh(new THREE.SphereGeometry(0.62, 7, 6),
+        new THREE.MeshLambertMaterial({ color: planterTints[(i + f) % planterTints.length] }));
+      bloom.position.set(x + (f - 1.5) * 0.85, groundHeight(x, z) + 1.95, z + ((f % 2) - 0.5) * 0.7);
+      scene.add(bloom);
+    }
+  }
+  // Channel buoys with lamps marking the boat road past the causeway, so
+  // the open water in the tide view reads as a priced route, not a void.
+  for (let i = 0; i < 8; i++) {
+    const bx = -286 - i * 26, bz = 44 - i * 17;
+    scene.add(cyl(1.7, 2.3, 3.2, i % 2 ? 0xd84a3a : 0xf2f0e6, bx, 0.4, bz, 9));
+    scene.add(cyl(0.18, 0.18, 4.6, 0x2c3e50, bx, 3.6, bz, 6));
+    const buoyLamp = new THREE.Mesh(new THREE.SphereGeometry(0.85, 8, 8),
+      new THREE.MeshBasicMaterial({ color: i % 2 ? 0xff8a6a : 0x9dffc8 }));
+    buoyLamp.position.set(bx, 6.2, bz); scene.add(buoyLamp);
+  }
+  return { sailboats, clouds };
 }
 
 export function buildIsland(scene) {
@@ -745,6 +673,6 @@ export function buildIsland(scene) {
   buildStreetProps(scene, rng);
   buildMarketStalls(scene, rng);
   const landmarkRefs = buildLandmarks(scene, rng);
-  const skyRefs = buildSkyLifeAndSignage(scene, rng);
-  return { ...seaRefs, ...roadRefs, ...landmarkRefs, ...skyRefs, buildingCount };
+  const harborRefs = buildGoldenHourHarborLife(scene, rng);
+  return { ...seaRefs, ...roadRefs, ...landmarkRefs, ...harborRefs, buildingCount };
 }

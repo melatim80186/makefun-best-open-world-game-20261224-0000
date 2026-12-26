@@ -1,4 +1,4 @@
-# TIDEPOST — 6 districts, 48 deliveries, 3 ways to travel: the tide closes the road twice a day, so price every delivery in minutes, fuel, or a wet shortcut
+# TIDEPOST — the tide closes the road twice a day: price every delivery in minutes, fuel, or a wet shortcut
 
 [![make.fun competition](https://make.fun/badge/best-open-world-game-20261224-0000.svg)](https://make.fun/c/best-open-world-game-20261224-0000)
 [![rank](https://make.fun/badge/best-open-world-game-20261224-0000/melatim80186/makefun-best-open-world-game-20261224-0000/rank.svg)](https://make.fun/c/best-open-world-game-20261224-0000)
